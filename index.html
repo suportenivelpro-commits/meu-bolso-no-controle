@@ -260,7 +260,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" style="width:100%;min-height:54px;font-size:1.02rem" type="submit" id="authBtn">Entrar →</button>
     <p id="authMsg" class="small" style="min-height:22px;margin:12px 0 0;text-align:center"></p>
   </form>
-  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.3</p>
+  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.4</p>
 </div>
 
 <!-- ONBOARDING -->
@@ -282,7 +282,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     </div>
     <p id="houseMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.3</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.4</p>
   </div>
 </div>
 
@@ -300,7 +300,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" id="pendingCheckBtn" style="width:100%;min-height:52px" onclick="checkApproval()">Já fui aprovado — verificar</button>
     <p id="pendingMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="show('houseView')">Voltar</button> <button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.3</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.4</p>
   </div>
 </div>
 
@@ -630,7 +630,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
       </div>
 
       <button class="btn-ghost mt" style="width:100%;min-height:50px" onclick="logout()">Sair da conta</button>
-      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.3</p>
+      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.4</p>
     </section>
   </main>
 
@@ -2294,7 +2294,7 @@ function renderBudgets(){
 function openBudget(id){ const bg=id?budgets.find(x=>x.id===id):null; $('budgetForm').reset(); $('budgetId').value=bg?bg.id:''; fillSelects(); if(bg){ $('budgetCat').value=bg.category; setMoneyValue($('budgetLimit'),bg.limit); } else setMoneyValue($('budgetLimit'),0); bindAllMoneyInputs(); openModal('budgetModal'); }
 $('budgetForm').addEventListener('submit', async e=>{ e.preventDefault(); const id=$('budgetId').value; const cat=$('budgetCat').value; const lim=getMoneyValueOrZero($('budgetLimit')); if(lim<=0){ toast('Digite um limite maior que R$ 0,00.'); return; }
   const existing=budgets.find(b=>b.category===cat&&b.id!==id); const useId=id||(existing?existing.id:undefined);
-  const r=await sbUpsert('budgets',{household_id:household.id,category:cat,limit_amount:lim},useId);
+  const r=await sbUpsert('budgets',{household_id:household.id,category:cat,month:monthKey(todayISO()),limit_amount:lim},useId);
   if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; }
   if(useId){ const b=budgets.find(x=>x.id===useId); if(b) b.limit=lim; } else budgets.push({id:r.ok?r.id:newId(),category:cat,limit:lim});
   closeModal('budgetModal'); toast('Limite salvo!'); renderCasa(); renderHomeAlerts(); makeAutoBackup(); });
@@ -2447,6 +2447,12 @@ async function restoreBackup(input){
     for(const a of (data.accounts||[])){ if(!accounts.find(x=>x.id===a.id)){ if(await ins('accounts',{id:a.id,household_id:household.id,name:a.name,initial_balance:initialBal(a)})) restored++; } }
     for(const t of (data.transactions||[])){ if(!txs.find(x=>x.id===t.id)){ const desc=isOpenTx(t)?(cleanDesc(t)+OPEN_SUFFIX):t.description; const p={id:t.id,household_id:household.id,type:t.type,amount:amt(t),category:t.category,description:desc,date:tdate(t),account_id:t.account_id||null}; if(await ins('transactions',p)) restored++; } }
     for(const g of (data.goals||[])){ if(!goals.find(x=>x.id===g.id)){ if(await ins('goals',{id:g.id,household_id:household.id,name:g.name,target_amount:goalTarget(g),current_amount:goalCurrent(g)})) restored++; } }
+    for(const b of (data.bills||[])){ const bid=b.id||newId(); if(!bills.find(x=>x.id===bid)){ if(await ins('bills',{id:bid,household_id:household.id,name:b.name,amount:b.amount,due_day:b.due_day,category:b.category,reminder_days:b.reminder_days,auto:b.auto})) restored++; } }
+    for(const b of (data.budgets||[])){ const bid=b.id||newId(); if(!budgets.find(x=>x.id===bid)){ if(await ins('budgets',{id:bid,household_id:household.id,category:b.category,month:b.month||monthKey(todayISO()),limit_amount:b.limit_amount??b.limit})) restored++; } }
+    for(const c of (data.credit_cards||[])){ const cid=c.id||newId(); if(!creditCards.find(x=>x.id===cid)){ if(await ins('credit_cards',{id:cid,household_id:household.id,name:c.name,limit_amount:c.limit_amount??c.limit,brand:c.brand,closing_day:c.closing_day,due_day:c.due_day})) restored++; } }
+    for(const s of (data.subscriptions||[])){ const sid=s.id||newId(); if(!subs.find(x=>x.id===sid)){ if(await ins('subscriptions',{id:sid,household_id:household.id,name:s.name,amount:s.amount,billing_day:s.billing_day??s.day??10,category:s.category||'Assinaturas',is_active:true})) restored++; } }
+    for(const c of (data.custom_categories||[])){ const cid=c.id||newId(); if(!customCats.find(x=>x.id===cid)){ if(await ins('custom_categories',{id:cid,household_id:household.id,name:c.name,icon:c.icon,color:c.color,type:c.type,kind:c.type==='income'?'receita':'despesa'})) restored++; } }
+    for(const d of (data.debts||[])){ const did=d.id||newId(); if(!debts.find(x=>x.id===did)){ if(await ins('debts',{id:did,household_id:household.id,name:d.name,total_amount:d.total_amount??d.total,remaining_amount:d.remaining_amount??d.remaining,interest_rate:d.interest_rate??d.rate,monthly_payment:d.monthly_payment??d.monthly,due_day:d.due_day})) restored++; } }
     bills=data.bills||bills; budgets=(data.budgets||[]).map(b=>({id:b.id||newId(),category:b.category,limit:Number(b.limit_amount??b.limit)||0})); if(data.budgets) budgets=data.budgets.map(b=>({id:b.id||newId(),category:b.category,limit:Number(b.limit_amount??b.limit)||0}));
     creditCards=(data.credit_cards||creditCards); subs=(data.subscriptions||subs);
     if(data.custom_categories) customCats=data.custom_categories;
