@@ -260,7 +260,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" style="width:100%;min-height:54px;font-size:1.02rem" type="submit" id="authBtn">Entrar →</button>
     <p id="authMsg" class="small" style="min-height:22px;margin:12px 0 0;text-align:center"></p>
   </form>
-  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.2</p>
+  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.3</p>
 </div>
 
 <!-- ONBOARDING -->
@@ -282,7 +282,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     </div>
     <p id="houseMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.2</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.3</p>
   </div>
 </div>
 
@@ -300,7 +300,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" id="pendingCheckBtn" style="width:100%;min-height:52px" onclick="checkApproval()">Já fui aprovado — verificar</button>
     <p id="pendingMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="show('houseView')">Voltar</button> <button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.2</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.3</p>
   </div>
 </div>
 
@@ -630,7 +630,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
       </div>
 
       <button class="btn-ghost mt" style="width:100%;min-height:50px" onclick="logout()">Sair da conta</button>
-      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.2</p>
+      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.3</p>
     </section>
   </main>
 
@@ -2216,6 +2216,7 @@ function openBill(id){ const b=id?bills.find(x=>x.id===id):null; $('billForm').r
 $('billForm').addEventListener('submit', async e=>{ e.preventDefault(); const id=$('billId').value; const row={household_id:household.id,name:$('billName').value.trim(),amount:getMoneyValueOrZero($('billAmount')),due_day:Math.min(31,Math.max(1,Number($('billDueDay').value)||1)),category:$('billCat').value,reminder_days:Number($('billReminder').value)||3,auto:!!($('billAuto')&&$('billAuto').checked)};
   if(!row.name||row.amount<=0){ toast('Preencha nome e valor.'); return; }
   const r=await sbUpsert('bills',row,id||undefined);
+  if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; }
   if(id){ const b=bills.find(x=>x.id===id); if(b) Object.assign(b,row); } else bills.push({id:r.ok?r.id:newId(),...row,created_at:new Date().toISOString()});
   closeModal('billModal'); toast('Conta fixa salva!'); renderCasa(); renderHomeAlerts(); makeAutoBackup(); });
 async function delBill(id){ askConfirm('Excluir esta conta fixa?', async ()=>{ await sbDelete('bills',id); bills=bills.filter(b=>b.id!==id); toast('Excluída.'); renderCasa(); renderHomeAlerts(); }); }
@@ -2294,6 +2295,7 @@ function openBudget(id){ const bg=id?budgets.find(x=>x.id===id):null; $('budgetF
 $('budgetForm').addEventListener('submit', async e=>{ e.preventDefault(); const id=$('budgetId').value; const cat=$('budgetCat').value; const lim=getMoneyValueOrZero($('budgetLimit')); if(lim<=0){ toast('Digite um limite maior que R$ 0,00.'); return; }
   const existing=budgets.find(b=>b.category===cat&&b.id!==id); const useId=id||(existing?existing.id:undefined);
   const r=await sbUpsert('budgets',{household_id:household.id,category:cat,limit_amount:lim},useId);
+  if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; }
   if(useId){ const b=budgets.find(x=>x.id===useId); if(b) b.limit=lim; } else budgets.push({id:r.ok?r.id:newId(),category:cat,limit:lim});
   closeModal('budgetModal'); toast('Limite salvo!'); renderCasa(); renderHomeAlerts(); makeAutoBackup(); });
 async function delBudget(id){ askConfirm('Excluir este limite?', async ()=>{ await sbDelete('budgets',id); budgets=budgets.filter(b=>b.id!==id); toast('Excluído.'); renderCasa(); }); }
@@ -2318,6 +2320,7 @@ function openCard(id){ const c=id?creditCards.find(x=>x.id===id):null; $('cardFo
 $('cardForm').addEventListener('submit', async e=>{ e.preventDefault(); const id=$('cardId').value; const row={household_id:household.id,name:$('cardName').value.trim(),limit_amount:getMoneyValueOrZero($('cardLimit')),brand:$('cardBrand').value.trim(),closing_day:Math.min(31,Math.max(1,Number($('cardClosing').value)||25)),due_day:Math.min(31,Math.max(1,Number($('cardDue').value)||5))};
   if(!row.name){ toast('Dê um nome ao cartão.'); return; }
   const r=await sbUpsert('credit_cards',row,id||undefined);
+  if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; }
   if(id){ const c=creditCards.find(x=>x.id===id); if(c) Object.assign(c,{name:row.name,limit:row.limit_amount,brand:row.brand,closing_day:row.closing_day,due_day:row.due_day}); } else creditCards.push({id:r.ok?r.id:newId(),name:row.name,limit:row.limit_amount,brand:row.brand,closing_day:row.closing_day,due_day:row.due_day});
   closeModal('cardModal'); toast('Cartão salvo!'); fillSelects(); renderCasa(); makeAutoBackup(); });
 async function delCard(id){ askConfirm('Excluir este cartão?', async ()=>{ await sbDelete('credit_cards',id); creditCards=creditCards.filter(c=>c.id!==id); toast('Excluído.'); fillSelects(); renderCasa(); }); }
@@ -2332,6 +2335,7 @@ function openSub(id){ const s=id?subs.find(x=>x.id===id):null; $('subForm').rese
 $('subForm').addEventListener('submit', async e=>{ e.preventDefault(); const id=$('subId').value; const row={household_id:household.id,name:$('subName').value.trim(),amount:getMoneyValueOrZero($('subAmount')),billing_day:Math.min(31,Math.max(1,Number($('subDay').value)||10))};
   if(!row.name||row.amount<=0){ toast('Preencha nome e valor.'); return; }
   const r=await sbUpsert('subscriptions',row,id||undefined);
+  if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; }
   if(id){ const s=subs.find(x=>x.id===id); if(s) Object.assign(s,{name:row.name,amount:row.amount,day:row.billing_day}); } else subs.push({id:r.ok?r.id:newId(),name:row.name,amount:row.amount,day:row.billing_day});
   closeModal('subModal'); toast('Assinatura salva!'); renderCasa(); makeAutoBackup(); });
 async function delSub(id){ askConfirm('Excluir esta assinatura?', async ()=>{ await sbDelete('subscriptions',id); subs=subs.filter(s=>s.id!==id); toast('Excluída.'); renderCasa(); }); }
@@ -2611,6 +2615,7 @@ $('catForm').addEventListener('submit', async e=>{ e.preventDefault(); const id=
   if(!id && (CATS_EXP.includes(name)||CATS_INC.includes(name))){ toast('Essa categoria já existe nas padrões.'); return; }
   const row={household_id:household.id,name,icon:$('catIcon').value.trim()||'🏷️',color:$('catColor').value||COLORS[0],type:$('catType').value==='income'?'income':'expense'};
   const r=await sbUpsert('custom_categories',row,id||undefined);
+  if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; }
   if(id){ const c=customCats.find(x=>x.id===id); if(c) Object.assign(c,row); } else customCats.push({id:r.ok?r.id:newId(),...row});
   closeModal('catModal'); toast('Categoria salva!'); fillSelects(); renderAll(); makeAutoBackup(); });
 async function delCat(id){ askConfirm('Excluir esta categoria? Os lançamentos antigos mantêm o nome dela.', async ()=>{ await sbDelete('custom_categories',id); customCats=customCats.filter(c=>c.id!==id); toast('Excluída.'); fillSelects(); renderAll(); }); }
@@ -2646,11 +2651,12 @@ $('debtForm').addEventListener('submit', async e=>{ e.preventDefault(); const id
   if(!row.name||row.total_amount<=0){ toast('Preencha nome e valor total.'); return; }
   if(!id && row.remaining_amount<=0) row.remaining_amount=row.total_amount;
   const r=await sbUpsert('debts',row,id||undefined);
+  if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; }
   const local={name:row.name,total:row.total_amount,remaining:row.remaining_amount,monthly:row.monthly_payment,rate:row.interest_rate,due_day:row.due_day};
   if(id){ const d=debts.find(x=>x.id===id); if(d) Object.assign(d,local); } else debts.push({id:r.ok?r.id:newId(),...local});
   closeModal('debtModal'); toast('Dívida salva!'); renderCasa(); renderHomeAlerts(); makeAutoBackup(); });
 async function delDebt(id){ askConfirm('Excluir esta dívida do acompanhamento? Isso só apaga o cadastro aqui — nenhum lançamento é alterado.', async ()=>{ await sbDelete('debts',id); debts=debts.filter(d=>d.id!==id); toast('Excluída.'); renderCasa(); renderHomeAlerts(); }); }
-async function payDebtInstallment(id){ const d=debts.find(x=>x.id===id); if(!d) return; const novo=Math.max(0, Math.round((d.remaining-d.monthly)*100)/100); await sbUpsert('debts',{household_id:household.id,name:d.name,total_amount:d.total,remaining_amount:novo,monthly_payment:d.monthly,interest_rate:d.rate,due_day:d.due_day},id); d.remaining=novo; toast(novo<=0?'Dívida quitada! 🎉':('Parcela abatida. Faltam '+fmt(novo)+'.')); renderCasa(); makeAutoBackup(); }
+async function payDebtInstallment(id){ const d=debts.find(x=>x.id===id); if(!d) return; const novo=Math.max(0, Math.round((d.remaining-d.monthly)*100)/100); const r=await sbUpsert('debts',{household_id:household.id,name:d.name,total_amount:d.total,remaining_amount:novo,monthly_payment:d.monthly,interest_rate:d.rate,due_day:d.due_day},id); if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; } d.remaining=novo; toast(novo<=0?'Dívida quitada! 🎉':('Parcela abatida. Faltam '+fmt(novo)+'.')); renderCasa(); makeAutoBackup(); }
 /* ===== Contas fixas automáticas: no vencimento entram EM ABERTO =====
    Mudança da v2.6 (pedido do usuário): o automático NÃO lança como pago.
    No dia do vencimento a conta entra no extrato como EM ABERTO / A PAGAR
