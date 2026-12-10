@@ -265,7 +265,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" style="width:100%;min-height:54px;font-size:1.02rem" type="submit" id="authBtn">Entrar →</button>
     <p id="authMsg" class="small" style="min-height:22px;margin:12px 0 0;text-align:center"></p>
   </form>
-  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.5</p>
+  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.6</p>
 </div>
 
 <!-- ONBOARDING -->
@@ -287,7 +287,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     </div>
     <p id="houseMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.5</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.6</p>
   </div>
 </div>
 
@@ -305,7 +305,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" id="pendingCheckBtn" style="width:100%;min-height:52px" onclick="checkApproval()">Já fui aprovado — verificar</button>
     <p id="pendingMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="show('houseView')">Voltar</button> <button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.5</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.6</p>
   </div>
 </div>
 
@@ -635,7 +635,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
       </div>
 
       <button class="btn-ghost mt" style="width:100%;min-height:50px" onclick="logout()">Sair da conta</button>
-      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.5</p>
+      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.6</p>
     </section>
   </main>
 
@@ -1062,7 +1062,8 @@ function renderPushStatus(){
   else if(d.lastSend==='erro') sendTxt='erro: '+(d.lastError||'');
   const diag=document.createElement('div');
   diag.style.cssText='margin-top:8px;font-size:.78rem;line-height:1.6;color:var(--muted);word-break:break-word';
-  diag.innerHTML='Ponte Android: '+(d.bridge?'sim':'não')+'<br>Token FCM: '+(d.hasToken?'obtido':'não obtido')+'<br>Envio ao servidor: '+esc(sendTxt);
+  const originTxt=(location.protocol+'//'+location.host+location.pathname).slice(0,60);
+  diag.innerHTML='Ponte Android: '+(d.bridge?'sim':'não')+'<br>Token FCM: '+(d.hasToken?'obtido':'não obtido')+'<br>Envio ao servidor: '+esc(sendTxt)+'<br>Origem da página: '+esc(originTxt);
   el.appendChild(diag);
 }
 async function upsertPushTokenRow(token){
@@ -1089,12 +1090,19 @@ async function registerFcmToken(){
   let hasBridge=false;
   try{ hasBridge=!!window.Android; }catch(e){ hasBridge=false; }
   window.__fcmDiag.bridge=hasBridge;
-  if(!hasBridge){ renderPushStatus(); return; }
+  let hasNativeToken=false;
+  try{ hasNativeToken=(typeof window.__nativeFcmToken==='string' && window.__nativeFcmToken.trim()!==''); }catch(e){ hasNativeToken=false; }
+  if(!hasBridge && !hasNativeToken){ renderPushStatus(); return; }
   if(!sb || !user || !user.id || !household || !household.id){ renderPushStatus(); return; }
   fcmRegistering=true;
   try{
     let token='';
     for(let attempt=0; attempt<30; attempt++){
+      try{
+        const nt=window.__nativeFcmToken;
+        if(typeof nt==='string' && nt.trim()){ token=nt.trim(); }
+      }catch(e){}
+      if(token){ window.__fcmDiag.hasToken=true; break; }
       try{
         let has=true;
         if(window.Android && typeof window.Android.hasFcmToken==='function'){
@@ -1129,6 +1137,7 @@ async function registerFcmToken(){
   }catch(e){ console.warn('[push] registerFcmToken falhou (silencioso):', e); }
   finally{ fcmRegistering=false; }
 }
+window.addEventListener('fcm-token-ready', function(){ registerFcmToken(); });
 async function syncPushPrefs(){
   try{
     if(!sb || !user || !user.id || !household || !household.id) return;
