@@ -265,7 +265,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" style="width:100%;min-height:54px;font-size:1.02rem" type="submit" id="authBtn">Entrar →</button>
     <p id="authMsg" class="small" style="min-height:22px;margin:12px 0 0;text-align:center"></p>
   </form>
-  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.4</p>
+  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.5</p>
 </div>
 
 <!-- ONBOARDING -->
@@ -287,7 +287,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     </div>
     <p id="houseMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.4</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.5</p>
   </div>
 </div>
 
@@ -305,7 +305,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" id="pendingCheckBtn" style="width:100%;min-height:52px" onclick="checkApproval()">Já fui aprovado — verificar</button>
     <p id="pendingMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="show('houseView')">Voltar</button> <button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.4</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.5</p>
   </div>
 </div>
 
@@ -635,7 +635,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
       </div>
 
       <button class="btn-ghost mt" style="width:100%;min-height:50px" onclick="logout()">Sair da conta</button>
-      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.4</p>
+      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.5</p>
     </section>
   </main>
 
@@ -1025,6 +1025,18 @@ function saveNotifPrefs(){ try{ localStorage.setItem(NOTIF_KEY, JSON.stringify(n
 const FCM_TOKEN_KEY='mbc_fcm_token';
 const FCM_PREFS_KEY='mbc_fcm_prefs';
 let fcmRegistering=false;
+/* v3.5: diagnóstico do registro do token FCM, exibido na tela de
+   Notificações (Perfil) pra mostrar exatamente onde o registro trava:
+   ponte Android presente? token obtido? envio ao servidor ok/erro? */
+window.__fcmDiag = {bridge:false, hasToken:false, lastSend:'nunca', lastError:''};
+let fcmRetryTimer = null;
+function scheduleFcmRetry(){
+  if(fcmRetryTimer) return;
+  fcmRetryTimer=setInterval(function(){ registerFcmToken(); },30000);
+}
+function stopFcmRetry(){
+  if(fcmRetryTimer){ clearInterval(fcmRetryTimer); fcmRetryTimer=null; }
+}
 function currentPushPrefs(){
   return {
     txByMember: !!notifPrefs.txByMember,
@@ -1043,35 +1055,46 @@ function renderPushStatus(){
   let saved=''; try{ saved=localStorage.getItem(FCM_TOKEN_KEY)||''; }catch(e){}
   if(saved){ el.innerHTML='<span style="color:var(--green);font-weight:800">● Push ativado neste aparelho</span>'; }
   else{ el.textContent='Push ainda não ativado neste aparelho — abra o app no Android e permita as notificações'; }
+  /* v3.5: bloco de diagnóstico compacto abaixo do status */
+  const d=window.__fcmDiag||{bridge:false, hasToken:false, lastSend:'nunca', lastError:''};
+  let sendTxt='nunca tentado';
+  if(d.lastSend==='ok') sendTxt='ok';
+  else if(d.lastSend==='erro') sendTxt='erro: '+(d.lastError||'');
+  const diag=document.createElement('div');
+  diag.style.cssText='margin-top:8px;font-size:.78rem;line-height:1.6;color:var(--muted);word-break:break-word';
+  diag.innerHTML='Ponte Android: '+(d.bridge?'sim':'não')+'<br>Token FCM: '+(d.hasToken?'obtido':'não obtido')+'<br>Envio ao servidor: '+esc(sendTxt);
+  el.appendChild(diag);
 }
 async function upsertPushTokenRow(token){
   const prefs=currentPushPrefs();
   const base={user_id:user.id, household_id:household.id, token:token, platform:'android'};
+  let errMsg='';
   try{
     const res=await sb.from('push_tokens').upsert({...base, prefs:prefs},{onConflict:'token'});
     if(res && !res.error) return {ok:true, prefsSent:true};
-    if(res && res.error) console.warn('[push] upsert com prefs falhou (silencioso):', res.error);
-  }catch(e){ console.warn('[push] upsert com prefs erro (silencioso):', e); }
+    if(res && res.error){ console.warn('[push] upsert com prefs falhou (silencioso):', res.error); errMsg=(res.error && res.error.message) ? String(res.error.message) : String(res.error||''); }
+  }catch(e){ console.warn('[push] upsert com prefs erro (silencioso):', e); errMsg=(e && e.message) ? String(e.message) : String(e||''); }
   /* Falhou com prefs (ex.: coluna prefs ainda não existe): tenta sem prefs
      pra pelo menos registrar o token. Se a tabela não existir, falha em
      silêncio também. */
   try{
     const res2=await sb.from('push_tokens').upsert(base,{onConflict:'token'});
     if(res2 && !res2.error) return {ok:true, prefsSent:false};
-    if(res2 && res2.error) console.warn('[push] upsert sem prefs falhou (silencioso):', res2.error);
-  }catch(e){ console.warn('[push] upsert sem prefs erro (silencioso):', e); }
-  return {ok:false, prefsSent:false};
+    if(res2 && res2.error){ console.warn('[push] upsert sem prefs falhou (silencioso):', res2.error); errMsg=(res2.error && res2.error.message) ? String(res2.error.message) : String(res2.error||''); }
+  }catch(e){ console.warn('[push] upsert sem prefs erro (silencioso):', e); errMsg=(e && e.message) ? String(e.message) : String(e||''); }
+  return {ok:false, prefsSent:false, error:errMsg};
 }
 async function registerFcmToken(){
   if(fcmRegistering) return;
   let hasBridge=false;
   try{ hasBridge=!!window.Android; }catch(e){ hasBridge=false; }
+  window.__fcmDiag.bridge=hasBridge;
   if(!hasBridge){ renderPushStatus(); return; }
   if(!sb || !user || !user.id || !household || !household.id){ renderPushStatus(); return; }
   fcmRegistering=true;
   try{
     let token='';
-    for(let attempt=0; attempt<10; attempt++){
+    for(let attempt=0; attempt<30; attempt++){
       try{
         let has=true;
         if(window.Android && typeof window.Android.hasFcmToken==='function'){
@@ -1081,20 +1104,26 @@ async function registerFcmToken(){
           try{ token=String(window.Android.getFcmToken()||'').trim(); }catch(e){ token=''; }
         }
       }catch(e){ token=''; }
-      if(token) break;
-      if(attempt<9) await new Promise(r=>setTimeout(r,1000));
+      if(token){ window.__fcmDiag.hasToken=true; break; }
+      if(attempt<29) await new Promise(r=>setTimeout(r,1000));
     }
-    if(!token){ renderPushStatus(); return; }
+    if(!token){ scheduleFcmRetry(); renderPushStatus(); return; }
     const prefsStr=JSON.stringify(currentPushPrefs());
     let lastToken='', lastPrefs='';
     try{ lastToken=localStorage.getItem(FCM_TOKEN_KEY)||''; }catch(e){}
     try{ lastPrefs=localStorage.getItem(FCM_PREFS_KEY)||''; }catch(e){}
-    if(lastToken===token && lastPrefs===prefsStr){ renderPushStatus(); return; }
+    if(lastToken===token && lastPrefs===prefsStr){ window.__fcmDiag.lastSend='ok'; window.__fcmDiag.lastError=''; stopFcmRetry(); renderPushStatus(); return; }
     const result=await upsertPushTokenRow(token);
     if(result && result.ok){
+      window.__fcmDiag.lastSend='ok'; window.__fcmDiag.lastError='';
+      stopFcmRetry();
       try{ localStorage.setItem(FCM_TOKEN_KEY, token); }catch(e){}
       if(result.prefsSent){ try{ localStorage.setItem(FCM_PREFS_KEY, prefsStr); }catch(e){} }
       else{ try{ localStorage.removeItem(FCM_PREFS_KEY); }catch(e){} }
+    }else{
+      window.__fcmDiag.lastSend='erro';
+      window.__fcmDiag.lastError=String((result && result.error) || 'erro desconhecido').slice(0,120);
+      scheduleFcmRetry();
     }
     renderPushStatus();
   }catch(e){ console.warn('[push] registerFcmToken falhou (silencioso):', e); }
@@ -1941,7 +1970,7 @@ const TAB_ORDER=['dash','txs','accounts','goals','casa','couple','profile'];
 $('profileForm').addEventListener('submit', saveProfileName);
 $('pwForm').addEventListener('submit', changePassword);
 let currentTab='dash';
-function showTab(tab){ currentTab=tab; document.querySelectorAll('#mainNav button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab)); TAB_ORDER.forEach(t=>{ const s=$('tab-'+t); s.classList.toggle('hidden', t!==tab); if(t===tab){ s.classList.remove('view'); void s.offsetWidth; s.classList.add('view'); } }); window.scrollTo({top:0,behavior:'smooth'}); /* Abrir a aba Casal SEMPRE busca os membros de novo no Supabase — nada de lista velha da primeira carga da sessão (era assim que a parceira aprovada “sumia” mesmo estando na casa). */ if(tab==='couple') refreshMembers(false); }
+function showTab(tab){ currentTab=tab; document.querySelectorAll('#mainNav button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab)); TAB_ORDER.forEach(t=>{ const s=$('tab-'+t); s.classList.toggle('hidden', t!==tab); if(t===tab){ s.classList.remove('view'); void s.offsetWidth; s.classList.add('view'); } }); window.scrollTo({top:0,behavior:'smooth'}); /* Abrir a aba Casal SEMPRE busca os membros de novo no Supabase — nada de lista velha da primeira carga da sessão (era assim que a parceira aprovada “sumia” mesmo estando na casa). */ if(tab==='couple') refreshMembers(false); if(tab==='profile') registerFcmToken(); }
 (function(){ let sx=0, sy=0, startInHScroll=false; const el=document.getElementById('swipeArea'); if(!el) return; function inHScroll(t){ try{ return !!(t && t.closest && t.closest('.insights-scroll')); }catch(e){ return false; } } /* O carrossel "Pra você" (.insights-scroll) rola na horizontal por conta própria: um arrastar que começa dentro dele NUNCA troca de aba, nem quando o carrossel já está no fim. Por isso o gesto de aba ignora qualquer toque originado dentro do carrossel — checado no alvo do toque e reforçado com stopPropagation no próprio carrossel. */ const hs=document.getElementById('insights'); if(hs){ hs.addEventListener('touchstart',e=>{ e.stopPropagation(); },{passive:true}); hs.addEventListener('touchmove',e=>{ e.stopPropagation(); },{passive:true}); hs.addEventListener('touchend',e=>{ e.stopPropagation(); },{passive:true}); hs.addEventListener('touchcancel',e=>{ e.stopPropagation(); },{passive:true}); } el.addEventListener('touchstart',e=>{ if(!e.touches||!e.touches[0]) return; sx=e.touches[0].clientX; sy=e.touches[0].clientY; startInHScroll=inHScroll(e.target); },{passive:true}); el.addEventListener('touchcancel',()=>{ startInHScroll=false; },{passive:true}); el.addEventListener('touchend',e=>{ if(startInHScroll||inHScroll(e.target)){ startInHScroll=false; return; } startInHScroll=false; if(!e.changedTouches||!e.changedTouches[0]) return; const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6) return; const i=TAB_ORDER.indexOf(currentTab); if(dx<0 && i<TAB_ORDER.length-1) showTab(TAB_ORDER[i+1]); if(dx>0 && i>0) showTab(TAB_ORDER[i-1]); },{passive:true}); })();
 function inviteMessage(){ return 'Oi! Entra na nossa casa no Meu Bolso no Controle. Meu código é: '+(household?.invite_code||'')+' — cola o código no app que eu aprovo seu pedido de entrada.'; }
 async function copyTextFallback(text){
