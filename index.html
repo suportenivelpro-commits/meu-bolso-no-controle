@@ -2120,6 +2120,7 @@ function billCreatedOn(b){
   if(raw==null||raw==='') return null;
   if(typeof raw==='number'&&isFinite(raw)){ const d=new Date(raw); return isNaN(d.getTime())?null:new Date(d.getFullYear(),d.getMonth(),d.getDate()); }
   const s=String(raw).trim();
+  if(s.includes('T')){ const d=new Date(s); if(!isNaN(d.getTime())) return new Date(d.getFullYear(),d.getMonth(),d.getDate()); }
   const iso=s.slice(0,10).split('-').map(Number);
   if(iso.length===3&&iso[0]>31&&iso[1]>=1&&iso[1]<=12&&iso[2]>=1&&iso[2]<=31) return new Date(iso[0],iso[1]-1,iso[2]);
   const br=s.slice(0,10).split('/').map(Number);
