@@ -265,7 +265,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" style="width:100%;min-height:54px;font-size:1.02rem" type="submit" id="authBtn">Entrar →</button>
     <p id="authMsg" class="small" style="min-height:22px;margin:12px 0 0;text-align:center"></p>
   </form>
-  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.6</p>
+  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.7</p>
 </div>
 
 <!-- ONBOARDING -->
@@ -287,7 +287,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     </div>
     <p id="houseMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.6</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.7</p>
   </div>
 </div>
 
@@ -305,7 +305,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" id="pendingCheckBtn" style="width:100%;min-height:52px" onclick="checkApproval()">Já fui aprovado — verificar</button>
     <p id="pendingMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="show('houseView')">Voltar</button> <button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.6</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.7</p>
   </div>
 </div>
 
@@ -635,7 +635,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
       </div>
 
       <button class="btn-ghost mt" style="width:100%;min-height:50px" onclick="logout()">Sair da conta</button>
-      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.6</p>
+      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.7</p>
     </section>
   </main>
 
@@ -1063,7 +1063,11 @@ function renderPushStatus(){
   const diag=document.createElement('div');
   diag.style.cssText='margin-top:8px;font-size:.78rem;line-height:1.6;color:var(--muted);word-break:break-word';
   const originTxt=(location.protocol+'//'+location.host+location.pathname).slice(0,60);
-  diag.innerHTML='Ponte Android: '+(d.bridge?'sim':'não')+'<br>Token FCM: '+(d.hasToken?'obtido':'não obtido')+'<br>Envio ao servidor: '+esc(sendTxt)+'<br>Origem da página: '+esc(originTxt);
+  let diagHtml='Ponte Android: '+(d.bridge?'sim':'não')+'<br>Token FCM: '+(d.hasToken?'obtido':'não obtido')+'<br>Envio ao servidor: '+esc(sendTxt)+'<br>Origem da página: '+esc(originTxt);
+  /* v3.7: erro nativo da busca do token (gravado pelo app Android), só quando existe */
+  let nativeErr=''; try{ nativeErr=(typeof window.__fcmNativeError==='string') ? window.__fcmNativeError.trim() : ''; }catch(e){ nativeErr=''; }
+  if(nativeErr){ diagHtml+='<br>Erro nativo: '+esc(nativeErr); }
+  diag.innerHTML=diagHtml;
   el.appendChild(diag);
 }
 async function upsertPushTokenRow(token){
