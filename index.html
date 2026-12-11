@@ -265,7 +265,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" style="width:100%;min-height:54px;font-size:1.02rem" type="submit" id="authBtn">Entrar →</button>
     <p id="authMsg" class="small" style="min-height:22px;margin:12px 0 0;text-align:center"></p>
   </form>
-  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.7</p>
+  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.8</p>
 </div>
 
 <!-- ONBOARDING -->
@@ -287,7 +287,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     </div>
     <p id="houseMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.7</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.8</p>
   </div>
 </div>
 
@@ -305,7 +305,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" id="pendingCheckBtn" style="width:100%;min-height:52px" onclick="checkApproval()">Já fui aprovado — verificar</button>
     <p id="pendingMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="show('houseView')">Voltar</button> <button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.7</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.8</p>
   </div>
 </div>
 
@@ -485,6 +485,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
         <div class="grid grid2 keep">
           <button class="btn btn-mint" style="min-height:50px" onclick="generatePDFReport()">📄 Relatório PDF</button>
           <button class="btn" style="min-height:50px" onclick="exportBackup()">⬇ Backup completo</button>
+          <button class="btn-ghost" style="min-height:50px" onclick="exportLocalBackup()">⬇ Última cópia local</button>
           <label class="btn-ghost" style="min-height:50px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;cursor:pointer;border-radius:999px">⬆ Restaurar backup<input type="file" id="restoreFile" accept="application/json,.json" class="hidden" onchange="restoreBackup(this)"></label>
           <button class="btn-ghost" style="min-height:50px" onclick="exportCSV()">Extrato em CSV</button>
         </div>
@@ -602,6 +603,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
 
         <div id="pushStatusWrap" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
           <div style="font-size:.78rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Push neste aparelho</div>
+          <div class="flex" style="margin-bottom:8px"><button class="btn-ghost btn-sm" onclick="requestPushPermission()">Permitir notificações</button><button class="btn-ghost btn-sm" onclick="testDeviceNotification()">Testar aviso neste aparelho</button></div>
           <p class="small" id="pushStatus" style="margin:0">Push ainda não ativado neste aparelho — abra o app no Android e permita as notificações</p>
         </div>
 
@@ -635,7 +637,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
       </div>
 
       <button class="btn-ghost mt" style="width:100%;min-height:50px" onclick="logout()">Sair da conta</button>
-      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.7</p>
+      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.8</p>
     </section>
   </main>
 
@@ -889,7 +891,7 @@ async function tryRefreshSession(){ try{ const r=await sb.auth.refreshSession();
 async function forceReauth(msgEl){
   try{ await sb.auth.signOut({scope:'local'}); }catch(e){}
   try{ localStorage.removeItem('sb-'+SB_REF+'-auth-token'); }catch(e){}
-  user=null; household=null; initSb(); show('authView'); setAuthMode('login');
+  clearSessionData(); initSb(); show('authView'); setAuthMode('login');
   const m=$('authMsg'); if(m){ m.textContent='Sua sessão antiga não vale mais. Entre de novo pra continuar.'; m.style.color='var(--red)'; }
   if(msgEl){ msgEl.textContent=''; }
 }
@@ -911,7 +913,8 @@ const CATS_INC = ["Salário","Freelance","Vendas","Investimentos","Outros"];
 const COLORS = ["#00C48C","#2563EB","#D97706","#E5484D","#7C5CFC","#0891B2","#65A30D","#DB2777","#64748B","#EA580C","#0D9488"];
 const fmt = v => (Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const $ = id => document.getElementById(id);
-const todayISO = () => new Date().toISOString().slice(0,10);
+const todayISO = () => isoOf(new Date());
+function installmentDate(iso, offset){ const [y,m,day]=iso.split('-').map(Number); const d=new Date(y,m-1+offset,1,12); d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate())); return isoOf(d); }
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ===== Campo de moeda (R$) =====
    Todos os campos de dinheiro são texto com inputmode="numeric": o celular
@@ -984,7 +987,7 @@ let pendingReceipt=''; /* dataURL aguardando salvar no formulário */
 let calCursor=new Date(); calCursor.setDate(1);
 let calSelected=todayISO();
 let casaSub='fixas';
-let autoBackup=null, autoBackupAt=null;
+let autoBackup=null, autoBackupAt=null, backupSaveError=false;
 /* ===== Pedidos de entrada (aprovação do criador) =====
    Entrar com o código NÃO dá acesso direto: request_join_by_code cria um
    pedido pendente em household_join_requests. Quem pediu só vê a tela
@@ -996,7 +999,9 @@ let joinRequests=[], myPending=null, pendingTimer=null;
    custom_categories e debts tentam sincronizar com o Supabase; se a tabela
    ainda não existir no projeto, funcionam nesta sessão e entram no backup
    em JSON, sem travar o resto do app (mesmo padrão das tabelas da v2.0). */
-let customCats=[], debts=[], quickItems=[], autoBillsDone=false;
+let customCats=[], debts=[], quickItems=[], autoBillsRunning=false;
+let dataEpoch=0, txSaving=false, pendingTxBatch=null, quickBatch=null;
+const dataScope=()=>dataEpoch+'/'+(user?.id||'')+'/'+(household?.id||'');
 /* ===== v2.7: configuração do alerta de contas atrasadas =====
    Ligar/desligar + a partir de quantos dias de atraso o alerta aparece.
    É preferência de uso (como o “manter conectado”): fica salva neste
@@ -1053,8 +1058,11 @@ function currentPushPrefs(){
 function renderPushStatus(){
   const el=document.getElementById('pushStatus'); if(!el) return;
   let saved=''; try{ saved=localStorage.getItem(FCM_TOKEN_KEY)||''; }catch(e){}
-  if(saved){ el.innerHTML='<span style="color:var(--green);font-weight:800">● Push ativado neste aparelho</span>'; }
-  else{ el.textContent='Push ainda não ativado neste aparelho — abra o app no Android e permita as notificações'; }
+  const state=window.__nativePushState||{}, diagState=window.__fcmDiag||{};
+  if(state.notificationsEnabled===false) el.textContent='Notificações bloqueadas nas configurações do Android.';
+  else if(diagState.lastSend==='ok') el.textContent='Token registrado no servidor. '+(state.notificationsEnabled===true?'Permissão do Android concedida.':'Permissão do Android ainda não verificada.');
+  else if(diagState.lastSend==='erro') el.textContent='Não foi possível registrar este aparelho para receber push.';
+  else el.textContent='Aguardando registro deste aparelho para receber push.';
   /* v3.5: bloco de diagnóstico compacto abaixo do status */
   const d=window.__fcmDiag||{bridge:false, hasToken:false, lastSend:'nunca', lastError:''};
   let sendTxt='nunca tentado';
@@ -1064,6 +1072,8 @@ function renderPushStatus(){
   diag.style.cssText='margin-top:8px;font-size:.78rem;line-height:1.6;color:var(--muted);word-break:break-word';
   const originTxt=(location.protocol+'//'+location.host+location.pathname).slice(0,60);
   let diagHtml='Ponte Android: '+(d.bridge?'sim':'não')+'<br>Token FCM: '+(d.hasToken?'obtido':'não obtido')+'<br>Envio ao servidor: '+esc(sendTxt)+'<br>Origem da página: '+esc(originTxt);
+  diagHtml+='<br>Canal alternativo: '+(state.ready?'disponível':'aguardando')+'<br>Entrega de mensagem: ainda não testada';
+  if(state.bridgeError) diagHtml+='<br>Diagnóstico da ponte: '+esc(state.bridgeError);
   /* v3.7: erro nativo da busca do token (gravado pelo app Android), só quando existe */
   let nativeErr=''; try{ nativeErr=(typeof window.__fcmNativeError==='string') ? window.__fcmNativeError.trim() : ''; }catch(e){ nativeErr=''; }
   if(nativeErr){ diagHtml+='<br>Erro nativo: '+esc(nativeErr); }
@@ -1096,12 +1106,14 @@ async function registerFcmToken(){
   window.__fcmDiag.bridge=hasBridge;
   let hasNativeToken=false;
   try{ hasNativeToken=(typeof window.__nativeFcmToken==='string' && window.__nativeFcmToken.trim()!==''); }catch(e){ hasNativeToken=false; }
-  if(!hasBridge && !hasNativeToken){ renderPushStatus(); return; }
+  if(!hasBridge && !hasNativeToken){ if(user&&household) scheduleFcmRetry(); renderPushStatus(); return; }
   if(!sb || !user || !user.id || !household || !household.id){ renderPushStatus(); return; }
+  const scope=dataScope();
   fcmRegistering=true;
   try{
     let token='';
     for(let attempt=0; attempt<30; attempt++){
+      if(scope!==dataScope()) return;
       try{
         const nt=window.__nativeFcmToken;
         if(typeof nt==='string' && nt.trim()){ token=nt.trim(); }
@@ -1119,13 +1131,11 @@ async function registerFcmToken(){
       if(token){ window.__fcmDiag.hasToken=true; break; }
       if(attempt<29) await new Promise(r=>setTimeout(r,1000));
     }
-    if(!token){ scheduleFcmRetry(); renderPushStatus(); return; }
+    if(!token){ window.__fcmDiag.lastError=window.__fcmNativeError||'O Android ainda não forneceu um token.'; scheduleFcmRetry(); renderPushStatus(); return; }
     const prefsStr=JSON.stringify(currentPushPrefs());
-    let lastToken='', lastPrefs='';
-    try{ lastToken=localStorage.getItem(FCM_TOKEN_KEY)||''; }catch(e){}
-    try{ lastPrefs=localStorage.getItem(FCM_PREFS_KEY)||''; }catch(e){}
-    if(lastToken===token && lastPrefs===prefsStr){ window.__fcmDiag.lastSend='ok'; window.__fcmDiag.lastError=''; stopFcmRetry(); renderPushStatus(); return; }
+    // Always validate registration for the current account/household; a cache may belong to a previous login.
     const result=await upsertPushTokenRow(token);
+    if(scope!==dataScope()) return;
     if(result && result.ok){
       window.__fcmDiag.lastSend='ok'; window.__fcmDiag.lastError='';
       stopFcmRetry();
@@ -1139,15 +1149,17 @@ async function registerFcmToken(){
     }
     renderPushStatus();
   }catch(e){ console.warn('[push] registerFcmToken falhou (silencioso):', e); }
-  finally{ fcmRegistering=false; }
+  finally{ fcmRegistering=false; if(scope!==dataScope()&&user&&household) scheduleFcmRetry(); }
 }
 window.addEventListener('fcm-token-ready', function(){ registerFcmToken(); });
+window.addEventListener('native-push-state', function(){ renderPushStatus(); registerFcmToken(); });
 async function syncPushPrefs(){
   try{
     if(!sb || !user || !user.id || !household || !household.id) return;
     let token=''; try{ token=localStorage.getItem(FCM_TOKEN_KEY)||''; }catch(e){}
     if(!token){ registerFcmToken(); return; }
     const result=await upsertPushTokenRow(token);
+    if(scope!==dataScope()) return;
     if(result && result.ok && result.prefsSent){
       try{ localStorage.setItem(FCM_PREFS_KEY, JSON.stringify(currentPushPrefs())); }catch(e){}
     }else if(result && result.ok && !result.prefsSent){
@@ -1225,7 +1237,21 @@ $('authForm').addEventListener('submit', async e=>{
     await boot();
   }catch(err){ msg.textContent = friendlyErr(err,'Não deu certo. Confira e-mail e senha e tente de novo.'); msg.style.color='var(--red)'; }
 });
-async function logout(){ try{ await sb.auth.signOut(); }catch(e){} try{ sbKeys(sessionStorage).forEach(k=>sessionStorage.removeItem(k)); }catch(e){} user=null; household=null; members=[]; myName=''; joinRequests=[]; myPending=null; show('authView'); }
+function clearSessionData(){
+  dataEpoch++; stopFcmRetry(); stopRealtime();
+  if(pendingTimer){ clearInterval(pendingTimer); pendingTimer=null; }
+  accounts=[]; txs=[]; goals=[]; bills=[]; budgets=[]; creditCards=[]; subs=[]; customCats=[]; debts=[];
+  members=[]; membersError=null; membersLoading=false; myName=''; joinRequests=[]; myPending=null;
+  receiptsByTx={}; pendingReceipt=''; billPays={}; billOpen={}; quickItems=[];
+  autoBackup=null; autoBackupAt=null; backupSaveError=false; pendingTxBatch=null; quickBatch=null;
+  window.__fcmDiag={bridge:false,hasToken:false,lastSend:'nunca',lastError:''};
+  user=null; household=null;
+}
+async function logout(){
+  clearSessionData(); show('authView');
+  try{ await sb.auth.signOut(); }catch(e){ console.warn('Falha ao encerrar sessão remota',e); }
+  try{ sbKeys(sessionStorage).forEach(k=>sessionStorage.removeItem(k)); }catch(e){}
+}
 async function boot(){
   const {data} = await sb.auth.getSession();
   user = data.session?.user || null;
@@ -1258,7 +1284,7 @@ async function loadHousehold(){
   const hid = data[0].household_id;
   const {data:hh} = await sb.from('households').select('*').eq('id', hid).single();
   household = hh || {id:hid, name:'Minha casa', invite_code:''};
-  show('appView'); await loadAll();
+  restoreLocalBackup(); show('appView'); await loadAll();
   registerFcmToken();
 }
 function genCode(){ const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<6;i++) s+=c[Math.floor(Math.random()*c.length)]; return s; }
@@ -1291,7 +1317,7 @@ async function createHouse(){
     const m = await addMember(hid, 'dono');
     if(m.error) console.warn('Casa criada; vínculo de membro pendente:', m.error);
     toast('Casa criada! Código: '+code);
-    show('appView'); await loadAll();
+    restoreLocalBackup(); show('appView'); await loadAll();
   }catch(err){
     if(isApiKeyErr(err)){ await forceReauth(msg); return; }
     msg.textContent=friendlyErr(err,'Não foi possível criar a casa. Tente de novo.');
@@ -1426,13 +1452,15 @@ function isHouseOwner(){
   return !!(mine && (mine.role==='dono'||mine.role==='owner'));
 }
 async function loadJoinRequests(){
+  const scope=dataScope();
   joinRequests=[];
   if(!household||!sb||!isHouseOwner()){ renderJoinRequests(); return; }
   try{
     let r=await sb.from('household_join_requests').select('*').eq('household_id', household.id).eq('status','pending').order('created_at',{ascending:true});
     if(r.error) r=await sb.from('household_join_requests').select('*').eq('household_id', household.id).order('created_at',{ascending:true});
+    if(scope!==dataScope()) return;
     if(!r.error) joinRequests=(r.data||[]).filter(x=>String(x.status||'pending').toLowerCase()==='pending');
-  }catch(e){ joinRequests=[]; }
+  }catch(e){ if(scope!==dataScope()) return; joinRequests=[]; }
   renderJoinRequests();
 }
 function joinReqName(r){
@@ -1557,6 +1585,7 @@ async function fetchMembersViaRpc(){
   return null;
 }
 async function loadMembers(opts){
+  const scope=dataScope();
   const keepOnError=!!(opts&&opts.keepOnError);
   if(!sb||!household||!household.id){ members=[]; membersError=null; membersLoading=false; return false; }
   membersLoading=true;
@@ -1580,6 +1609,7 @@ async function loadMembers(opts){
   if(!rows && lastErr){
     try{ const viaRpc=await fetchMembersViaRpc(); if(viaRpc){ rows=viaRpc; lastErr=null; } }catch(e){}
   }
+  if(scope!==dataScope()) return false;
   membersLoading=false;
   if(rows){
     members=normalizeMembers(rows);
@@ -1612,24 +1642,35 @@ async function refreshMembers(manual){
 
 async function loadAll(){
   if(!household) return;
-  $('houseTitle').textContent = household.name||'Minha casa';
-  $('inviteCode').textContent = household.invite_code||'------';
-  updateWaLink();
-  const [a,t,g] = await Promise.all([
-    sb.from('accounts').select('*').eq('household_id', household.id),
-    sb.from('transactions').select('*').eq('household_id', household.id).order('created_at',{ascending:false}),
-    sb.from('goals').select('*').eq('household_id', household.id),
-  ]);
-  accounts = a.data||[]; txs = (t.data||[]).slice().sort((x,y)=> tdate(y).localeCompare(tdate(x))); goals = g.data||[];
-  /* Membros da casa: carga dedicada e sempre fresca via loadMembers()
-     (nunca mais o `members = m.data||[]` silencioso — ver o bloco acima). */
-  await loadMembers();
+  const scope=dataScope(), hid=household.id;
+  $('houseTitle').textContent=household.name||'Minha casa';
+  $('inviteCode').textContent=household.invite_code||'------'; updateWaLink();
+  let results;
+  try{
+    results=await Promise.all([
+      sb.from('accounts').select('*').eq('household_id',hid),
+      sb.from('transactions').select('*').eq('household_id',hid).order('created_at',{ascending:false}),
+      sb.from('goals').select('*').eq('household_id',hid)
+    ]);
+  }catch(e){
+    if(scope===dataScope()){ $('syncBadge').textContent='⚠ Não foi possível atualizar'; toast('Falha de conexão. Os dados já carregados foram mantidos.'); }
+    return;
+  }
+  if(scope!==dataScope()) return;
+  const [a,t,g]=results;
+  if(a.error||t.error||g.error){
+    $('syncBadge').textContent='⚠ Não foi possível atualizar';
+    toast('Não foi possível atualizar todos os dados. A última consulta foi mantida.');
+    return;
+  }
+  accounts=a.data||[]; txs=(t.data||[]).slice().sort((x,y)=>tdate(y).localeCompare(tdate(x))); goals=g.data||[];
+  await loadMembers({keepOnError:true}); if(scope!==dataScope()) return;
   txs.forEach(t=>{ if(t.receipt_url) receiptsByTx[t.id]=t.receipt_url; else if(t.receipt) receiptsByTx[t.id]=t.receipt; });
-  $('syncBadge').textContent = membersError ? '⚠ Membros não carregaram' : ((a.error||t.error) ? '⚠ Sem conexão' : '● Online');
-  await loadCasaExtras();
-  await loadJoinRequests();
-  fillSelects(); renderAll(); makeAutoBackup();
-  processAutoBills();
+  const extrasOk=await loadCasaExtras(); if(scope!==dataScope()) return;
+  await loadJoinRequests(); if(scope!==dataScope()) return;
+  $('syncBadge').textContent=membersError?'⚠ Membros não carregaram':(extrasOk?'● Online':'⚠ Atualização parcial');
+  fillSelects(); renderAll(); if(extrasOk) makeAutoBackup();
+  if(extrasOk) await processAutoBills();
 }
 function accountBalance(accId){
   let bal = initialBal(accounts.find(a=>a.id===accId)||{});
@@ -1686,7 +1727,7 @@ function computeInsights(){
   const byCat={}; expCur.forEach(t=>{ byCat[t.category||'Outros']=(byCat[t.category||'Outros']||0)+amt(t); });
   const catSorted=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
   const topCat = catSorted[0]||null; const topPct = topCat && totExp>0 ? topCat[1]/totExp*100 : 0;
-  const prevKeys=[]; for(let i=1;i<=3;i++){ const d=new Date(now.getFullYear(), now.getMonth()-i,1); prevKeys.push(monthKey(d.toISOString())); }
+  const prevKeys=[]; for(let i=1;i<=3;i++){ const d=new Date(now.getFullYear(), now.getMonth()-i,1); prevKeys.push(monthKey(isoOf(d))); }
   const prevByCat={}; const prevCount={};
   prevKeys.forEach(k=>{ const seen={}; txs.filter(t=>monthKey(tdate(t))===k && ttype(t)==='expense' && isPaidTx(t)).forEach(t=>{ const c=t.category||'Outros'; prevByCat[c]=(prevByCat[c]||0)+amt(t); seen[c]=1; }); Object.keys(seen).forEach(c=>prevCount[c]=(prevCount[c]||0)+1); });
   const aboveAvg=[];
@@ -1757,7 +1798,7 @@ function renderCatChart(ins){
 }
 function renderMonthChart(){
   const el=$('monthChart'); const rows=[]; const now=new Date();
-  for(let i=5;i>=0;i--){ const d=new Date(now.getFullYear(), now.getMonth()-i,1); const k=monthKey(d.toISOString()); const label=d.toLocaleDateString('pt-BR',{month:'short'}); const inc=txs.filter(t=>monthKey(tdate(t))===k&&ttype(t)==='income'&&isPaidTx(t)).reduce((s,t)=>s+amt(t),0); const exp=txs.filter(t=>monthKey(tdate(t))===k&&ttype(t)==='expense'&&isPaidTx(t)).reduce((s,t)=>s+amt(t),0); rows.push({label,inc,exp}); }
+  for(let i=5;i>=0;i--){ const d=new Date(now.getFullYear(), now.getMonth()-i,1); const k=monthKey(isoOf(d)); const label=d.toLocaleDateString('pt-BR',{month:'short'}); const inc=txs.filter(t=>monthKey(tdate(t))===k&&ttype(t)==='income'&&isPaidTx(t)).reduce((s,t)=>s+amt(t),0); const exp=txs.filter(t=>monthKey(tdate(t))===k&&ttype(t)==='expense'&&isPaidTx(t)).reduce((s,t)=>s+amt(t),0); rows.push({label,inc,exp}); }
   const max=Math.max(1,...rows.map(r=>Math.max(r.inc,r.exp)));
   el.innerHTML = `<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:110px">${rows.map(r=>`<div style="display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end"><div style="display:flex;gap:3px;align-items:flex-end;height:78px"><span style="display:block;width:11px;border-radius:6px 6px 3px 3px;background:#00C48C;height:${Math.max(4,r.inc/max*78)}px;transition:height .7s"></span><span style="display:block;width:11px;border-radius:6px 6px 3px 3px;background:#E5484D;height:${Math.max(4,r.exp/max*78)}px;transition:height .7s"></span></div><b style="font-size:.72rem;text-transform:capitalize">${r.label}</b></div>`).join('')}</div><p class="small muted" style="margin:8px 0 0;text-align:center"><span class="legend-dot" style="background:#00C48C"></span>Receitas &nbsp;<span class="legend-dot" style="background:#E5484D"></span>Despesas</p>`;
 }
@@ -1909,14 +1950,9 @@ function onReceiptPick(input){
   if(file.size>2.5*1024*1024){ toast('Foto grande demais (máx. 2,5 MB). Tire um print menor.'); input.value=''; return; }
   const rd=new FileReader(); rd.onload=()=>{ pendingReceipt=String(rd.result||''); $('receiptImg').src=pendingReceipt; $('receiptName').textContent=file.name; const p=$('receiptPreview'); p.classList.remove('hidden'); p.style.display='flex'; }; rd.readAsDataURL(file);
 }
-function openTx(preset){ $('txForm').reset(); $('txId').value=''; clearReceipt(); setMoneyValue($('txAmount'),0); $('txDate').value=todayISO(); if($('txInstallments')) $('txInstallments').value='1'; if($('txShared')) $('txShared').value='shared'; if($('quickText')) $('quickText').value=''; quickItems=[]; const qp=$('quickPreview'); if(qp) qp.innerHTML=''; $('txModalTitle').textContent='Novo lançamento'; setTxType(preset==='income'?'income':'expense'); fillSelects(); openModal('txModal'); setTimeout(()=>$('txAmount').focus(),250); }
+function openTx(preset){ pendingTxBatch=null; quickBatch=null; $('txForm').reset(); $('txId').value=''; clearReceipt(); setMoneyValue($('txAmount'),0); $('txDate').value=todayISO(); if($('txInstallments')) $('txInstallments').value='1'; if($('txShared')) $('txShared').value='shared'; if($('quickText')) $('quickText').value=''; quickItems=[]; const qp=$('quickPreview'); if(qp) qp.innerHTML=''; $('txModalTitle').textContent='Novo lançamento'; setTxType(preset==='income'?'income':'expense'); fillSelects(); openModal('txModal'); setTimeout(()=>$('txAmount').focus(),250); }
 function editTx(id){ const t=txs.find(x=>x.id===id); if(!t) return; $('txId').value=id; setTxType(ttype(t)); $('txDesc').value=cleanDesc(t); setMoneyValue($('txAmount'), amt(t)); $('txCat').value=t.category||''; $('txAccount').value=t.account_id||''; $('txDate').value=tdate(t); if($('txCard')) $('txCard').value=t.card_id||t.credit_card_id||''; if($('txInstallments')) $('txInstallments').value='1'; if($('txShared')) $('txShared').value=(t.shared===false?'mine':'shared'); clearReceipt(); if(receiptsByTx[id]){ pendingReceipt=receiptsByTx[id]; $('receiptImg').src=pendingReceipt; $('receiptName').textContent='Comprovante anexado'; const p=$('receiptPreview'); p.classList.remove('hidden'); p.style.display='flex'; } $('txModalTitle').textContent='Editar'; openModal('txModal'); }
-async function insertTxRow(payload){
-  let res = await sb.from('transactions').insert(payload).select('id').single();
-  if(res.error){ const p2={...payload}; delete p2.created_by; delete p2.card_id; delete p2.installment; delete p2.installments; delete p2.shared; delete p2.receipt_url; delete p2.status; delete p2.bill_id; res = await sb.from('transactions').insert(p2).select('id').single(); }
-  if(res.error){ const p3={...payload}; ['created_by','card_id','installment','installments','shared','receipt_url','account_id','status','bill_id'].forEach(k=>delete p3[k]); res = await sb.from('transactions').insert(p3).select('id').single(); }
-  return res;
-}
+
 $('txForm').addEventListener('submit', async e=>{ e.preventDefault();
   const txValue=getMoneyValue($('txAmount'));
   if(isNaN(txValue)||txValue<=0){ toast('Digite um valor maior que R$ 0,00.'); $('txAmount').focus(); return; }
@@ -1931,10 +1967,8 @@ $('txForm').addEventListener('submit', async e=>{ e.preventDefault();
     const origTx=txs.find(x=>x.id===id); const wasOpen=!!(origTx&&isOpenTx(origTx));
     const payload={...base, amount:txValue, date:$('txDate').value, card_id:cardId, shared, receipt_url:pendingReceipt||null};
     if(wasOpen) payload.status='open';
-    let res = await sb.from('transactions').update(payload).eq('id',id);
-    if(res.error){ const p2={...payload}; ['created_by','card_id','shared','receipt_url','status'].forEach(k=>delete p2[k]); res = await sb.from('transactions').update(p2).eq('id',id); }
+    const res=await sb.from('transactions').update(payload).eq('id',id).select('id').single();
     if(res.error){ toast(friendlyErr(res.error,'Não foi possível salvar. Tente de novo.')); return; }
-    if(wasOpen){ const nt=txs.find(x=>x.id===id); await markTxOpen({id, description:payload.description, status:undefined}); if(nt) nt.status='open'; }
     if(pendingReceipt) receiptsByTx[id]=pendingReceipt; else delete receiptsByTx[id];
     closeModal('txModal'); toast(wasOpen?'Salvo ✓ Continua em aberto — marque como paga ao pagar.':'Salvo ✓'); await loadAll(); return;
   }
@@ -1943,22 +1977,38 @@ $('txForm').addEventListener('submit', async e=>{ e.preventDefault();
   if(dup){ askConfirm('Já existe um lançamento igual: '+base.category+' · '+fmt(txValue)+' · no mesmo dia. Salvar mesmo assim? Se você lançou sem querer, cancele pra não duplicar.', async ()=>{ await insertNewTx(base, txValue, cardId, shared); }); return; }
   await insertNewTx(base, txValue, cardId, shared);
 });
-async function insertNewTx(base, txValue, cardId, shared){
-  /* Parcelamento no cartão: divide o total e agenda 1 lançamento por mês. */
-  const n = cardId ? Math.max(1, parseInt(($('txInstallments')||{}).value||'1',10)||1) : 1;
-  const startDate=$('txDate').value||todayISO();
-  const per = Math.round((txValue/n)*100)/100;
-  for(let i=0;i<n;i++){
-    const d=new Date(startDate+'T12:00:00'); d.setMonth(d.getMonth()+i);
-    const val = i===n-1 ? Math.round((txValue-per*(n-1))*100)/100 : per;
-    const desc = n>1 ? (base.description+` (${i+1}/${n})`) : base.description;
-    const payload={...base, description:desc, amount:val, date:d.toISOString().slice(0,10), card_id:cardId, installment:n>1?i+1:null, installments:n>1?n:null, shared, receipt_url:(i===0&&pendingReceipt)?pendingReceipt:null};
-    const res=await insertTxRow(payload);
-    if(res.error){ toast(friendlyErr(res.error,'Não foi possível salvar. Tente de novo.')); return; }
-    if(i===0 && pendingReceipt && res.data && res.data.id) receiptsByTx[res.data.id]=pendingReceipt;
-  }
-  closeModal('txModal'); toast(n>1?('Parcelado em '+n+'x ✓'):'Salvo ✓'); await loadAll();
+function prepareBatch(rows, previous){
+  const signature=JSON.stringify(rows);
+  return previous && previous.signature===signature ? previous : {signature,rows:rows.map(row=>({...row,id:newId()}))};
 }
+async function saveTransactionBatch(rows){
+  // One PostgreSQL statement: all rows commit or none do. Reusing client IDs
+  // makes a retry safe if the server committed but its response was lost.
+  return sb.from('transactions').upsert(rows,{onConflict:'id',ignoreDuplicates:true}).select('id');
+}
+async function insertNewTx(base, txValue, cardId, shared){
+  if(txSaving||!user||!household) return;
+  const n=cardId?Math.min(12,Math.max(1,parseInt(($('txInstallments')||{}).value||'1',10)||1)):1;
+  const cents=Math.round(txValue*100), startDate=$('txDate').value||todayISO();
+  if(!Number.isFinite(cents)||cents<n){ toast('O valor deve permitir pelo menos R$ 0,01 por parcela.'); return; }
+  const per=Math.floor(cents/n), rows=[];
+  for(let i=0;i<n;i++) rows.push({...base,
+    description:n>1?base.description+` (${i+1}/${n})`:base.description,
+    amount:(per+(i<cents%n?1:0))/100, date:installmentDate(startDate,i),
+    card_id:cardId, installment:n>1?i+1:null, installments:n>1?n:null,
+    shared, receipt_url:i===0&&pendingReceipt?pendingReceipt:null
+  });
+  pendingTxBatch=prepareBatch(rows,pendingTxBatch);
+  const batch=pendingTxBatch, scope=dataScope(); txSaving=true;
+  try{
+    const res=await saveTransactionBatch(batch.rows);
+    if(scope!==dataScope()) return;
+    if(res.error){ toast(friendlyErr(res.error,'Não foi possível salvar. Nenhuma parcela foi gravada parcialmente. Tente novamente.')); return; }
+    pendingTxBatch=null; closeModal('txModal'); toast(n>1?'Parcelado em '+n+'x ✓':'Salvo ✓'); await loadAll();
+  }catch(e){ if(scope===dataScope()) toast('Não foi possível confirmar a gravação. Tente novamente sem alterar os dados para evitar duplicação.'); }
+  finally{ txSaving=false; }
+}
+
 let confirmCb=null;
 function askConfirm(msg, cb){ $('confirmText').textContent=msg; confirmCb=cb; openModal('confirmModal'); }
 $('confirmYes').addEventListener('click', ()=>{ closeModal('confirmModal'); if(confirmCb) confirmCb(); });
@@ -2027,10 +2077,29 @@ function exportCSV(){
   if(!txs.length){ toast('Nada para exportar.'); return; }
   const rows=[['Data','Tipo','Descrição','Categoria','Conta','Valor','Situação']];
   txs.forEach(t=>{ const acc=accounts.find(a=>a.id===t.account_id); rows.push([tdate(t), ttype(t)==='income'?'Receita':'Despesa', cleanDesc(t).replace(/;/g,','), t.category||'', acc?acc.name:'', String(amt(t)).replace('.',','), isOpenTx(t)?(isLateTx(t)?'Em aberto · atrasada':'Em aberto'):'Paga']); });
-  const csv='\uFEFF'+rows.map(r=>r.join(';')).join('\n'); const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='meu-bolso-lancamentos.csv'; a.click(); URL.revokeObjectURL(a.href); toast('CSV exportado!');
+  const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n'); if(saveTextFile(csv,'meu-bolso-lancamentos.csv','text/csv')) toast(window.MeuBolsoNative?'Escolha onde salvar o CSV.':'CSV exportado!');
 }
-let rtSubscribed=false;
-function subscribeRealtime(){ if(rtSubscribed||!household||!sb.channel) return; rtSubscribed=true; try{ sb.channel('house-'+household.id).on('postgres_changes',{event:'*',schema:'public',table:'transactions',filter:'household_id=eq.'+household.id},()=>_loadAll()).on('postgres_changes',{event:'*',schema:'public',table:'household_join_requests',filter:'household_id=eq.'+household.id},async()=>{ await loadJoinRequests(); }).on('postgres_changes',{event:'*',schema:'public',table:'household_members',filter:'household_id=eq.'+household.id},()=>{ refreshMembers(false); }).subscribe(); }catch(e){} }
+let rtChannel=null, rtHousehold=null;
+function stopRealtime(){
+  const old=rtChannel; rtChannel=null; rtHousehold=null;
+  if(old && sb && sb.removeChannel) Promise.resolve(sb.removeChannel(old)).catch(console.warn);
+}
+function subscribeRealtime(){
+  if(!household||!sb.channel) return;
+  if(rtChannel && rtHousehold===household.id) return;
+  stopRealtime();
+  const scope=dataScope(); rtHousehold=household.id;
+  try{
+    rtChannel=sb.channel('house-'+rtHousehold);
+    for(const table of ['transactions','accounts','goals','bills','budgets','credit_cards','subscriptions','custom_categories','debts','household_join_requests','household_members']){
+      rtChannel.on('postgres_changes',{event:'*',schema:'public',table,filter:'household_id=eq.'+rtHousehold},()=>{
+        if(scope===dataScope()) loadAll().catch(console.warn);
+      });
+    }
+    rtChannel.subscribe(status=>{ if(scope===dataScope() && (status==='CHANNEL_ERROR'||status==='TIMED_OUT')) $('syncBadge').textContent='⚠ Atualização automática indisponível'; });
+  }catch(e){ stopRealtime(); console.warn('Falha na sincronização',e); }
+}
+
 const _loadAll = loadAll; loadAll = async function(){ await _loadAll(); subscribeRealtime(); };
 
 /* ================= CASA v2.0 — lógica ================= */
@@ -2131,16 +2200,18 @@ const BILL_ICONS={'Moradia':'🏠','Contas e boletos':'💡','Mercado':'🛒','A
 function billIcon(b){ return BILL_ICONS[b.category]||'🧾'; }
 async function sbUpsert(table, row, id){
   try{
-    let res = id? await sb.from(table).update(row).eq('id',id) : await sb.from(table).insert(row).select('id').single();
+    let res = id? await sb.from(table).update(row).eq('id',id).select('id').single() : await sb.from(table).insert(row).select('id').single();
     if(res.error) throw res.error;
     return {ok:true, id:(res.data&&res.data.id)||id};
   }catch(e){ return {ok:false, error:e}; }
 }
-async function sbDelete(table, id){ try{ const r=await sb.from(table).delete().eq('id',id); return !r.error; }catch(e){ return false; } }
+async function sbDelete(table, id){ try{ const r=await sb.from(table).delete().eq('id',id).select('id'); return !r.error && Array.isArray(r.data) && r.data.some(row=>String(row.id)===String(id)); }catch(e){ return false; } }
 async function loadCasaExtras(){
-  if(!household||!sb) return;
-  const tryLoad=async(table)=>{ try{ const r=await sb.from(table).select('*').eq('household_id',household.id); return r.error?null:(r.data||[]); }catch(e){ return null; } };
+  if(!household||!sb) return false;
+  const scope=dataScope(), hid=household.id;
+  const tryLoad=async(table)=>{ try{ const r=await sb.from(table).select('*').eq('household_id',hid); return r.error?null:(r.data||[]); }catch(e){ return null; } };
   const [b,bg,c,s,cc,db]=await Promise.all([tryLoad('bills'),tryLoad('budgets'),tryLoad('credit_cards'),tryLoad('subscriptions'),tryLoad('custom_categories'),tryLoad('debts')]);
+  if(scope!==dataScope()) return false;
   if(b) bills=b.map(x=>({id:x.id,name:x.name,amount:Number(x.amount)||0,due_day:x.due_day,category:x.category||'Contas e boletos',reminder_days:x.reminder_days||3,auto:!!x.auto,created_at:x.created_at||x.createdAt||x.inserted_at||x.created_on||null}));
   if(bg) budgets=bg.map(x=>({id:x.id,category:x.category,limit:Number(x.limit_amount??x.limit)||0}));
   if(c) creditCards=c.map(x=>({id:x.id,name:x.name,limit:Number(x.limit_amount??x.limit)||0,brand:x.brand||'',closing_day:x.closing_day||25,due_day:x.due_day||5}));
@@ -2153,6 +2224,7 @@ async function loadCasaExtras(){
   billPays={}; billOpen={};
   const ck=monthKey(todayISO());
   txs.filter(t=>monthKey(tdate(t))===ck && ttype(t)==='expense').forEach(t=>{ bills.forEach(b=>{ if(t.bill_id===b.id || cleanDesc(t).trim().toLowerCase()===('Conta fixa: '+(b.name||'')).toLowerCase()){ if(isOpenTx(t)) billOpen[billKey(b)]=t.id; else billPays[billKey(b)]=t.id; } }); });
+  return [b,bg,c,s,cc,db].every(rows=>rows!==null);
 }
 function setCasaSub(sub){ casaSub=sub; document.querySelectorAll('#casaSubtabs button').forEach(b=>b.classList.toggle('active',b.dataset.sub===sub)); ['fixas','cal','cartoes','orc','subs','acerto','dividas'].forEach(k=>{ const el=$('casa-'+k); if(el) el.classList.toggle('hidden',k!==sub); }); if(sub==='cal') renderCalendar(); }
 function renderCasa(){
@@ -2265,8 +2337,8 @@ $('billForm').addEventListener('submit', async e=>{ e.preventDefault(); const id
   const r=await sbUpsert('bills',row,id||undefined);
   if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; }
   if(id){ const b=bills.find(x=>x.id===id); if(b) Object.assign(b,row); } else bills.push({id:r.ok?r.id:newId(),...row,created_at:new Date().toISOString()});
-  closeModal('billModal'); toast('Conta fixa salva!'); renderCasa(); renderHomeAlerts(); makeAutoBackup(); });
-async function delBill(id){ askConfirm('Excluir esta conta fixa?', async ()=>{ await sbDelete('bills',id); bills=bills.filter(b=>b.id!==id); toast('Excluída.'); renderCasa(); renderHomeAlerts(); }); }
+  closeModal('billModal'); toast('Conta fixa salva!'); renderCasa(); renderHomeAlerts(); makeAutoBackup(); await processAutoBills(); });
+async function delBill(id){ askConfirm('Excluir esta conta fixa?', async ()=>{ if(!await sbDelete('bills',id)){ toast('Não foi possível excluir no servidor. O cadastro foi mantido.'); return; } bills=bills.filter(b=>b.id!==id); toast('Excluída.'); renderCasa(); renderHomeAlerts(); }); }
 /* ===== Pagar / desfazer com estado EM ABERTO (v2.6) =====
    markTxPaid / markTxOpen tentam a coluna status; sem ela, usam o
    OPEN_SUFFIX na descrição (ver isOpenTx). insertBillTx cria o lançamento
@@ -2274,37 +2346,22 @@ async function delBill(id){ askConfirm('Excluir esta conta fixa?', async ()=>{ a
 async function markTxPaid(tx){
   if(!tx||!tx.id) return false;
   const clean=cleanDesc(tx);
-  let r=await sb.from('transactions').update({status:'paid',description:clean}).eq('id',tx.id);
-  if(r.error){ r=await sb.from('transactions').update({description:clean}).eq('id',tx.id); }
+  const r=await sb.from('transactions').update({status:'paid',description:clean}).eq('id',tx.id).select('id').single();
   if(!r.error){ tx.status='paid'; tx.description=clean; }
   return !r.error;
 }
 async function markTxOpen(tx){
   if(!tx||!tx.id) return false;
   const clean=cleanDesc(tx);
-  let r=await sb.from('transactions').update({status:'open',description:clean}).eq('id',tx.id);
-  if(r.error){ r=await sb.from('transactions').update({description:clean+OPEN_SUFFIX}).eq('id',tx.id); }
-  if(!r.error){ tx.status='open'; }
+  const r=await sb.from('transactions').update({status:'open',description:clean}).eq('id',tx.id).select('id').single();
+  if(!r.error){ tx.status='open'; tx.description=clean; }
   return !r.error;
 }
-async function insertBillTx(b, dateISO, open){
-  const desc='Conta fixa: '+b.name;
-  const base={household_id:household.id,type:'despesa',amount:b.amount,category:b.category||'Contas e boletos',description:desc,date:dateISO,account_id:null,created_by:user.id,bill_id:b.id};
-  if(open){
-    let r=await sb.from('transactions').insert({...base,status:'open'}).select('id').single();
-    if(!r.error) return r;
-    r=await sb.from('transactions').insert({...base,description:desc+OPEN_SUFFIX}).select('id').single();
-    if(!r.error) return r;
-    const p={...base,description:desc+OPEN_SUFFIX}; delete p.bill_id; delete p.created_by;
-    return sb.from('transactions').insert(p).select('id').single();
-  }
-  let r=await sb.from('transactions').insert({...base,status:'paid'}).select('id').single();
-  if(!r.error) return r;
-  r=await sb.from('transactions').insert(base).select('id').single();
-  if(!r.error) return r;
-  const p={...base}; delete p.bill_id;
-  return sb.from('transactions').insert(p).select('id').single();
+async function insertBillTx(b,dateISO,open){
+  const row={household_id:household.id,type:'despesa',amount:b.amount,category:b.category||'Contas e boletos',description:'Conta fixa: '+b.name,date:dateISO,account_id:null,created_by:user.id,bill_id:b.id,status:open?'open':'paid'};
+  return sb.from('transactions').insert(row).select('id').single();
 }
+
 /* Botão “Marcar como paga” direto no extrato (e nos recentes do Início). */
 async function payOpenTx(txId){
   const t=txs.find(x=>x.id===txId); if(!t||!isOpenTx(t)) return;
@@ -2331,8 +2388,8 @@ async function unpayBill(id){ const b=bills.find(x=>x.id===id); if(!b) return; c
   /* Conta AUTOMÁTICA: desfazer o pagamento NÃO apaga o lançamento — ele
      volta pra EM ABERTO no extrato, que é o estado certo dela depois do
      vencimento (continua controlável como a pagar/atrasada). */
-  if(b.auto && tx){ const ok=await markTxOpen(tx); if(ok){ billOpen[billKey(b)]=tx.id; toast('Pagamento desfeito — voltou pra em aberto no extrato.'); await loadAll(); return; } }
-  if(txId&&txId!=='1'){ try{ await sb.from('transactions').delete().eq('id',txId); }catch(e){} } toast('Pagamento desfeito.'); await loadAll(); }
+  if(b.auto && tx){ const ok=await markTxOpen(tx); if(!ok){ billPays[billKey(b)]=txId; toast('Não foi possível desfazer o pagamento.'); return; } billOpen[billKey(b)]=tx.id; toast('Pagamento desfeito — voltou pra em aberto no extrato.'); await loadAll(); return; }
+  if(txId&&txId!=='1' && !await sbDelete('transactions',txId)){ billPays[billKey(b)]=txId; toast('Não foi possível desfazer o pagamento.'); return; } toast('Pagamento desfeito.'); await loadAll(); }
 function renderBudgets(){
   const el=$('budgetGrid'); if(!el) return;
   el.innerHTML = budgets.length? budgets.map(bg=>{ const spent=monthSpentByCat(bg.category); const pct=bg.limit>0?spent/bg.limit*100:0; const over=spent>bg.limit; const cls=over?'risk':(pct>=80?'warn':'');
@@ -2345,7 +2402,7 @@ $('budgetForm').addEventListener('submit', async e=>{ e.preventDefault(); const 
   if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; }
   if(useId){ const b=budgets.find(x=>x.id===useId); if(b) b.limit=lim; } else budgets.push({id:r.ok?r.id:newId(),category:cat,limit:lim});
   closeModal('budgetModal'); toast('Limite salvo!'); renderCasa(); renderHomeAlerts(); makeAutoBackup(); });
-async function delBudget(id){ askConfirm('Excluir este limite?', async ()=>{ await sbDelete('budgets',id); budgets=budgets.filter(b=>b.id!==id); toast('Excluído.'); renderCasa(); }); }
+async function delBudget(id){ askConfirm('Excluir este limite?', async ()=>{ if(!await sbDelete('budgets',id)){ toast('Não foi possível excluir no servidor. O cadastro foi mantido.'); return; } budgets=budgets.filter(b=>b.id!==id); toast('Excluído.'); renderCasa(); }); }
 function cardCycle(card, ref){
   const now=ref||new Date(); const closeDay=Math.min(28,Number(card.closing_day)||25);
   let end=new Date(now.getFullYear(), now.getMonth(), closeDay);
@@ -2370,7 +2427,7 @@ $('cardForm').addEventListener('submit', async e=>{ e.preventDefault(); const id
   if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; }
   if(id){ const c=creditCards.find(x=>x.id===id); if(c) Object.assign(c,{name:row.name,limit:row.limit_amount,brand:row.brand,closing_day:row.closing_day,due_day:row.due_day}); } else creditCards.push({id:r.ok?r.id:newId(),name:row.name,limit:row.limit_amount,brand:row.brand,closing_day:row.closing_day,due_day:row.due_day});
   closeModal('cardModal'); toast('Cartão salvo!'); fillSelects(); renderCasa(); makeAutoBackup(); });
-async function delCard(id){ askConfirm('Excluir este cartão?', async ()=>{ await sbDelete('credit_cards',id); creditCards=creditCards.filter(c=>c.id!==id); toast('Excluído.'); fillSelects(); renderCasa(); }); }
+async function delCard(id){ askConfirm('Excluir este cartão?', async ()=>{ if(!await sbDelete('credit_cards',id)){ toast('Não foi possível excluir no servidor. O cadastro foi mantido.'); return; } creditCards=creditCards.filter(c=>c.id!==id); toast('Excluído.'); fillSelects(); renderCasa(); }); }
 function renderSubs(){
   const el=$('subList'); if(!el) return;
   const total=subs.reduce((s,x)=>s+(Number(x.amount)||0),0);
@@ -2385,7 +2442,7 @@ $('subForm').addEventListener('submit', async e=>{ e.preventDefault(); const id=
   if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; }
   if(id){ const s=subs.find(x=>x.id===id); if(s) Object.assign(s,{name:row.name,amount:row.amount,day:row.billing_day}); } else subs.push({id:r.ok?r.id:newId(),name:row.name,amount:row.amount,day:row.billing_day});
   closeModal('subModal'); toast('Assinatura salva!'); renderCasa(); makeAutoBackup(); });
-async function delSub(id){ askConfirm('Excluir esta assinatura?', async ()=>{ await sbDelete('subscriptions',id); subs=subs.filter(s=>s.id!==id); toast('Excluída.'); renderCasa(); }); }
+async function delSub(id){ askConfirm('Excluir esta assinatura?', async ()=>{ if(!await sbDelete('subscriptions',id)){ toast('Não foi possível excluir no servidor. O cadastro foi mantido.'); return; } subs=subs.filter(s=>s.id!==id); toast('Excluída.'); renderCasa(); }); }
 function renderSettlement(){
   const card=$('settleCard'), det=$('settleDetail'); if(!card) return;
   const ck=monthKey(todayISO()); const now=new Date();
@@ -2450,7 +2507,7 @@ function renderCalDay(iso, byDay){
 /* ===== Relatório PDF + Backup ===== */
 function monthAgg(key){ const list=txs.filter(t=>monthKey(tdate(t))===key && isPaidTx(t)); const inc=list.filter(t=>ttype(t)==='income').reduce((s,t)=>s+amt(t),0); const exp=list.filter(t=>ttype(t)==='expense').reduce((s,t)=>s+amt(t),0); const byCat={}; list.filter(t=>ttype(t)==='expense').forEach(t=>{ byCat[t.category||'Outros']=(byCat[t.category||'Outros']||0)+amt(t); }); return {inc,exp,result:inc-exp,byCat,count:list.length}; }
 function generatePDFReport(){
-  const now=new Date(); const ck=monthKey(todayISO()); const pk=monthKey(new Date(now.getFullYear(),now.getMonth()-1,1).toISOString());
+  const now=new Date(); const ck=monthKey(todayISO()); const pk=monthKey(isoOf(new Date(now.getFullYear(),now.getMonth()-1,1)));
   const cur=monthAgg(ck), prev=monthAgg(pk);
   const pct=(a,b)=> b===0?'—':(((a-b)/Math.abs(b))*100).toFixed(0)+'%';
   const lines=[
@@ -2472,31 +2529,78 @@ function generatePDFReport(){
     bills.forEach(b=>{ const st=billStatus(b); doc.text('• '+b.name+': '+fmt(b.amount)+' — '+st.label,14,y); y+=6.5; if(y>275){ doc.addPage(); y=18; } });
     budgets.forEach(bg=>{ doc.text('• Orçamento '+bg.category+': '+fmt(monthSpentByCat(bg.category))+' de '+fmt(bg.limit),14,y); y+=6.5; if(y>275){ doc.addPage(); y=18; } });
     const subTot=subs.reduce((s,x)=>s+(Number(x.amount)||0),0); if(subs.length){ doc.text('• Assinaturas: '+fmt(subTot)+'/mês ('+fmt(subTot*12)+'/ano)',14,y); y+=6.5; }
-    doc.save('relatorio-meu-bolso-'+ck+'.pdf'); toast('PDF gerado!'); return;
+    if(window.MeuBolsoNative){ const content=doc.output('datauristring').split(',')[1]; if(nativeCommand('save',{name:'relatorio-meu-bolso-'+ck+'.pdf',mime:'application/pdf',content,base64:true})!==true){ toast('Não foi possível abrir o salvamento do PDF.'); return; } toast('Escolha onde salvar o PDF.'); } else { doc.save('relatorio-meu-bolso-'+ck+'.pdf'); toast('PDF gerado!'); } return;
   }catch(e){ /* fallback: relatório imprimível em HTML */ }
   const cats=[...new Set([...Object.keys(cur.byCat),...Object.keys(prev.byCat)])];
   const html='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório '+ck+'</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#0C1F18}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px;text-align:left}</style></head><body><h1>Meu Bolso no Controle — Relatório '+ck+'</h1><table><tr><th></th><th>Este mês</th><th>Mês anterior</th><th>Variação</th></tr>'+lines.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>').join('')+'</table><h2>Por categoria</h2><table>'+cats.map(c=>'<tr><td>'+c+'</td><td>'+fmt(cur.byCat[c]||0)+'</td><td>'+fmt(prev.byCat[c]||0)+'</td></tr>').join('')+'</table><p>Gerado em '+new Date().toLocaleString('pt-BR')+' — use Ctrl/Cmd+P para salvar como PDF.</p></body></html>';
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'})); a.download='relatorio-meu-bolso-'+ck+'.html'; a.click(); URL.revokeObjectURL(a.href); toast('Relatório baixado — abra e salve como PDF.');
+  if(saveTextFile(html,'relatorio-meu-bolso-'+ck+'.html','text/html')) toast('Escolha onde guardar o relatório.');
 }
 function buildBackup(){ return {app:'meu-bolso-no-controle', version:2, exported_at:new Date().toISOString(), household:household?{id:household.id,name:household.name,invite_code:household.invite_code}:null, accounts, transactions:txs, goals, bills, budgets, credit_cards:creditCards, subscriptions:subs, custom_categories:customCats, debts, late_alert:{on:lateAlert.on, days:lateAlert.days}, notif_prefs:{...notifPrefs}, receipts:Object.keys(receiptsByTx).length?receiptsByTx:undefined}; }
-function makeAutoBackup(){ autoBackup=buildBackup(); autoBackupAt=new Date(); updateBackupInfo(); }
-function updateBackupInfo(){ const el=$('backupInfo'); if(el) el.textContent=autoBackupAt?('Cópia automática atualizada às '+autoBackupAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' — baixe o backup completo pra guardar fora do app.') : ''; }
-function downloadJSON(obj, name){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'})); a.download=name; a.click(); URL.revokeObjectURL(a.href); }
-function exportBackup(){ downloadJSON(buildBackup(),'backup-meu-bolso-'+todayISO()+'.json'); toast('Backup baixado! Guarde o arquivo.'); }
+function localBackupKey(){ return user&&household?'mbc_backup_v1:'+user.id+':'+household.id:null; }
+function restoreLocalBackup(){
+  autoBackup=null; autoBackupAt=null; backupSaveError=false;
+  try{
+    const key=localBackupKey(), raw=key&&localStorage.getItem(key); if(!raw) return;
+    const saved=JSON.parse(raw);
+    if(saved.app==='meu-bolso-no-controle' && saved.household?.id===household.id){ autoBackup=saved; autoBackupAt=new Date(saved.exported_at); }
+  }catch(e){ console.warn('Cópia local indisponível',e); }
+  updateBackupInfo();
+}
+function makeAutoBackup(){
+  const key=localBackupKey(); if(!key) return;
+  try{
+    const raw=JSON.stringify(buildBackup()); localStorage.setItem(key,raw);
+    autoBackup=JSON.parse(raw); autoBackupAt=new Date(autoBackup.exported_at); backupSaveError=false;
+  }catch(e){ backupSaveError=true; console.warn('Não foi possível guardar a cópia local',e); }
+  updateBackupInfo();
+}
+function updateBackupInfo(){
+  const el=$('backupInfo'); if(!el) return;
+  el.textContent=backupSaveError?'Não foi possível atualizar a cópia neste aparelho. Exporte o backup para guardar seus dados.':autoBackupAt?'Cópia salva neste aparelho em '+autoBackupAt.toLocaleString('pt-BR')+'. Exporte também um arquivo para guardar fora do app.':'Ainda não há cópia salva neste aparelho.';
+}
+function exportLocalBackup(){
+  if(!autoBackup){ toast('Nenhuma cópia local disponível nesta conta e casa.'); return; }
+  downloadJSON(autoBackup,'backup-local-meu-bolso-'+autoBackup.exported_at.slice(0,10)+'.json');
+}
+
+function nativeCommand(command,payload){
+  try{ return window.MeuBolsoNative?.call(command,payload); }catch(e){ console.warn('Canal nativo indisponível',e); return null; }
+}
+function testDeviceNotification(){
+  const result=nativeCommand('test');
+  if(result===true) toast('Teste solicitado. Confira a barra de notificações.');
+  else if(result===false) toast('Notificações bloqueadas. Permita nas configurações do Android.');
+  else toast('O teste requer a versão Android atualizada.');
+}
+function requestPushPermission(){
+  if(nativeCommand('permission')!==true) toast('Abra as configurações do Android e permita notificações para este app.');
+}
+function saveTextFile(content,name,mime){
+  if(window.MeuBolsoNative){
+    if(nativeCommand('save',{content,name,mime})===true) return true;
+    toast('Não foi possível abrir o salvamento. Tente novamente.'); return false;
+  }
+  const a=document.createElement('a'), url=URL.createObjectURL(new Blob([content],{type:mime}));
+  a.href=url; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); return true;
+}
+function downloadJSON(obj,name){ return saveTextFile(JSON.stringify(obj,null,2),name,'application/json'); }
+
+function exportBackup(){ if(downloadJSON(buildBackup(),'backup-meu-bolso-'+todayISO()+'.json')) toast(window.MeuBolsoNative?'Escolha onde salvar o backup.':'Backup exportado. Guarde o arquivo.'); }
 async function restoreBackup(input){
   const file=input.files&&input.files[0]; input.value=''; if(!file) return;
   try{
     const data=JSON.parse(await file.text());
     if(!data||data.app!=='meu-bolso-no-controle') throw new Error('formato');
     if(!household){ toast('Entre em uma casa antes de restaurar.'); return; }
-    let restored=0;
-    const ins=async(table,row)=>{ try{ const r=await sb.from(table).insert(row); return !r.error; }catch(e){ return false; } };
+    let restored=0, failed=0;
+    const ins=async(table,row)=>{ try{ const r=await sb.from(table).insert(row); if(r.error) failed++; return !r.error; }catch(e){ failed++; return false; } };
     for(const a of (data.accounts||[])){ if(!accounts.find(x=>x.id===a.id)){ if(await ins('accounts',{id:a.id,household_id:household.id,name:a.name,initial_balance:initialBal(a)})) restored++; } }
-    for(const t of (data.transactions||[])){ if(!txs.find(x=>x.id===t.id)){ const desc=isOpenTx(t)?(cleanDesc(t)+OPEN_SUFFIX):t.description; const p={id:t.id,household_id:household.id,type:t.type,amount:amt(t),category:t.category,description:desc,date:tdate(t),account_id:t.account_id||null}; if(await ins('transactions',p)) restored++; } }
+
     for(const g of (data.goals||[])){ if(!goals.find(x=>x.id===g.id)){ if(await ins('goals',{id:g.id,household_id:household.id,name:g.name,target_amount:goalTarget(g),current_amount:goalCurrent(g)})) restored++; } }
     for(const b of (data.bills||[])){ const bid=b.id||newId(); if(!bills.find(x=>x.id===bid)){ if(await ins('bills',{id:bid,household_id:household.id,name:b.name,amount:b.amount,due_day:b.due_day,category:b.category,reminder_days:b.reminder_days,auto:b.auto})) restored++; } }
     for(const b of (data.budgets||[])){ const bid=b.id||newId(); if(!budgets.find(x=>x.id===bid)){ if(await ins('budgets',{id:bid,household_id:household.id,category:b.category,month:b.month||monthKey(todayISO()),limit_amount:b.limit_amount??b.limit})) restored++; } }
     for(const c of (data.credit_cards||[])){ const cid=c.id||newId(); if(!creditCards.find(x=>x.id===cid)){ if(await ins('credit_cards',{id:cid,household_id:household.id,name:c.name,limit_amount:c.limit_amount??c.limit,brand:c.brand,closing_day:c.closing_day,due_day:c.due_day})) restored++; } }
+    for(const t of (data.transactions||[])){ if(!txs.find(x=>x.id===t.id)){ const desc=isOpenTx(t)?(cleanDesc(t)+OPEN_SUFFIX):t.description; const p={id:t.id,household_id:household.id,type:t.type,amount:amt(t),category:t.category,description:desc,date:tdate(t),account_id:t.account_id||null,created_by:user.id,card_id:t.card_id||t.credit_card_id||null,installment:t.installment||null,installments:t.installments||null,shared:t.shared!==false,receipt_url:t.receipt_url||t.receipt||data.receipts?.[t.id]||null,status:isOpenTx(t)?'open':'paid',bill_id:t.bill_id||null}; if(await ins('transactions',p)) restored++; } }
     for(const s of (data.subscriptions||[])){ const sid=s.id||newId(); if(!subs.find(x=>x.id===sid)){ if(await ins('subscriptions',{id:sid,household_id:household.id,name:s.name,amount:s.amount,billing_day:s.billing_day??s.day??10,category:s.category||'Assinaturas',is_active:true})) restored++; } }
     for(const c of (data.custom_categories||[])){ const cid=c.id||newId(); if(!customCats.find(x=>x.id===cid)){ if(await ins('custom_categories',{id:cid,household_id:household.id,name:c.name,icon:c.icon,color:c.color,type:c.type,kind:c.type==='income'?'receita':'despesa'})) restored++; } }
     for(const d of (data.debts||[])){ const did=d.id||newId(); if(!debts.find(x=>x.id===did)){ if(await ins('debts',{id:did,household_id:household.id,name:d.name,total_amount:d.total_amount??d.total,remaining_amount:d.remaining_amount??d.remaining,interest_rate:d.interest_rate??d.rate,monthly_payment:d.monthly_payment??d.monthly,due_day:d.due_day})) restored++; } }
@@ -2507,7 +2611,7 @@ async function restoreBackup(input){
     if(data.late_alert){ lateAlert={on:data.late_alert.on!==false, days:Math.max(0,Number(data.late_alert.days)||0)}; saveLateAlert(); }
     if(data.notif_prefs && typeof data.notif_prefs==='object'){ notifPrefs={...notifPrefs, ...data.notif_prefs}; saveNotifPrefs(); }
     if(data.receipts) receiptsByTx={...receiptsByTx,...data.receipts};
-    toast(restored?('Backup restaurado: '+restored+' registro(s) importado(s).'):'Backup lido — itens novos aplicados nesta sessão.');
+    toast(failed?('Restauração parcial: '+restored+' registro(s) salvo(s), '+failed+' falha(s). Guarde o arquivo e tente novamente.'):restored?('Backup restaurado: '+restored+' registro(s) importado(s).'):'Backup lido — itens novos aplicados nesta sessão.');
     await loadAll();
   }catch(e){ toast('Arquivo de backup inválido.'); }
 }
@@ -2639,17 +2743,20 @@ function renderQuickPreview(){
 }
 function removeQuickItem(i){ quickItems.splice(i,1); renderQuickPreview(); }
 async function saveQuickAll(){
-  if(!quickItems.length||!household) return;
-  const accId=$('txAccount').value||null;
-  let ok=0;
-  for(const it of quickItems){
-    const payload={household_id:household.id, type:it.type==='income'?'receita':'despesa', amount:it.amount, category:it.category, description:it.description, account_id:accId, date:it.date, created_by:user.id, shared:true};
-    const res=await insertTxRow(payload);
-    if(!res.error) ok++;
-  }
-  quickItems=[]; const qp=$('quickPreview'); if(qp) qp.innerHTML=''; const qt=$('quickText'); if(qt) qt.value='';
-  closeModal('txModal'); toast(ok+' lançamento(s) salvo(s) ⚡'); await loadAll();
+  if(txSaving||!quickItems.length||!household||!user) return;
+  const scope=dataScope(), accId=$('txAccount').value||null;
+  const rows=quickItems.map(it=>({household_id:household.id,type:it.type==='income'?'receita':'despesa',amount:it.amount,category:it.category,description:it.description,account_id:accId,date:it.date,created_by:user.id,shared:true}));
+  quickBatch=prepareBatch(rows,quickBatch); const batch=quickBatch; txSaving=true;
+  try{
+    const res=await saveTransactionBatch(batch.rows);
+    if(scope!==dataScope()) return;
+    if(res.error){ toast(friendlyErr(res.error,'Não foi possível salvar os lançamentos. A lista foi mantida para tentar novamente.')); return; }
+    quickBatch=null; quickItems=[]; const qp=$('quickPreview'); if(qp) qp.innerHTML=''; const qt=$('quickText'); if(qt) qt.value='';
+    closeModal('txModal'); toast(rows.length+' lançamento(s) salvo(s) ⚡'); await loadAll();
+  }catch(e){ if(scope===dataScope()) toast('Não foi possível confirmar. A lista foi mantida para tentar novamente.'); }
+  finally{ txSaving=false; }
 }
+
 /* ===== Categorias personalizadas ===== */
 function renderCats(){
   const el=$('catList'); if(!el) return;
@@ -2671,7 +2778,7 @@ $('catForm').addEventListener('submit', async e=>{ e.preventDefault(); const id=
   if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; }
   if(id){ const c=customCats.find(x=>x.id===id); if(c) Object.assign(c,row); } else customCats.push({id:r.ok?r.id:newId(),...row});
   closeModal('catModal'); toast('Categoria salva!'); fillSelects(); renderAll(); makeAutoBackup(); });
-async function delCat(id){ askConfirm('Excluir esta categoria? Os lançamentos antigos mantêm o nome dela.', async ()=>{ await sbDelete('custom_categories',id); customCats=customCats.filter(c=>c.id!==id); toast('Excluída.'); fillSelects(); renderAll(); }); }
+async function delCat(id){ askConfirm('Excluir esta categoria? Os lançamentos antigos mantêm o nome dela.', async ()=>{ if(!await sbDelete('custom_categories',id)){ toast('Não foi possível excluir no servidor. O cadastro foi mantido.'); return; } customCats=customCats.filter(c=>c.id!==id); toast('Excluída.'); fillSelects(); renderAll(); }); }
 /* ===== Dívidas e parcelamentos (bola de neve) ===== */
 function debtDueInfo(d){
   const due=dueDateFor(Number(d.due_day)||10); const du=daysUntil(due);
@@ -2708,7 +2815,7 @@ $('debtForm').addEventListener('submit', async e=>{ e.preventDefault(); const id
   const local={name:row.name,total:row.total_amount,remaining:row.remaining_amount,monthly:row.monthly_payment,rate:row.interest_rate,due_day:row.due_day};
   if(id){ const d=debts.find(x=>x.id===id); if(d) Object.assign(d,local); } else debts.push({id:r.ok?r.id:newId(),...local});
   closeModal('debtModal'); toast('Dívida salva!'); renderCasa(); renderHomeAlerts(); makeAutoBackup(); });
-async function delDebt(id){ askConfirm('Excluir esta dívida do acompanhamento? Isso só apaga o cadastro aqui — nenhum lançamento é alterado.', async ()=>{ await sbDelete('debts',id); debts=debts.filter(d=>d.id!==id); toast('Excluída.'); renderCasa(); renderHomeAlerts(); }); }
+async function delDebt(id){ askConfirm('Excluir esta dívida do acompanhamento? Isso só apaga o cadastro aqui — nenhum lançamento é alterado.', async ()=>{ if(!await sbDelete('debts',id)){ toast('Não foi possível excluir no servidor. O cadastro foi mantido.'); return; } debts=debts.filter(d=>d.id!==id); toast('Excluída.'); renderCasa(); renderHomeAlerts(); }); }
 async function payDebtInstallment(id){ const d=debts.find(x=>x.id===id); if(!d) return; const novo=Math.max(0, Math.round((d.remaining-d.monthly)*100)/100); const r=await sbUpsert('debts',{household_id:household.id,name:d.name,total_amount:d.total,remaining_amount:novo,monthly_payment:d.monthly,interest_rate:d.rate,due_day:d.due_day},id); if(!r.ok){ toast('Não consegui salvar no servidor. Tente de novo.'); return; } d.remaining=novo; toast(novo<=0?'Dívida quitada! 🎉':('Parcela abatida. Faltam '+fmt(novo)+'.')); renderCasa(); makeAutoBackup(); }
 /* ===== Contas fixas automáticas: no vencimento entram EM ABERTO =====
    Mudança da v2.6 (pedido do usuário): o automático NÃO lança como pago.
@@ -2716,19 +2823,24 @@ async function payDebtInstallment(id){ const d=debts.find(x=>x.id===id); if(!d) 
    (fora do saldo) e só vira paga quando o usuário marcar como paga —
    assim as atrasadas ficam visíveis e dá pra controlar o que falta. */
 async function processAutoBills(){
-  if(autoBillsDone||!household||!user) return; autoBillsDone=true;
-  /* Nunca postar antes do primeiro vencimento real: conta cadastrada depois
-     do dia do vencimento (ex.: dia 07, vencimento dia 5) só entra no extrato
-     no mês seguinte (05/01), nunca no dia já passado do mês do cadastro. */
-  const due=bills.filter(b=>{ if(!b.auto||billPays[billKey(b)]||billOpen[billKey(b)]) return false; const dd=billDueDate(b); const first=firstDueDateFor(b); if(first && dd.getTime()<first.getTime()) return false; return daysUntil(dd)<=0; });
-  if(!due.length) return;
-  let made=0;
-  for(const b of due){
-    const res=await insertBillTx(b, isoOf(billDueDate(b)), true);
-    if(!res.error){ billOpen[billKey(b)]=res.data?res.data.id:'1'; made++; }
-  }
-  if(made){ toast(made+' conta(s) fixa(s) em aberto no extrato ⏳ Marque como paga quando pagar.'); await loadAll(); }
+  if(autoBillsRunning||!household||!user) return;
+  autoBillsRunning=true; const scope=dataScope();
+  try{
+    const due=bills.filter(b=>{ if(!b.auto||billPays[billKey(b)]||billOpen[billKey(b)]) return false; const dd=billDueDate(b),first=firstDueDateFor(b); return !(first&&dd<first)&&daysUntil(dd)<=0; });
+    let made=0;
+    for(const b of due){
+      if(scope!==dataScope()) return;
+      const res=await insertBillTx(b,isoOf(billDueDate(b)),true);
+      if(scope!==dataScope()) return;
+      if(!res.error){ billOpen[billKey(b)]=res.data?res.data.id:'1'; made++; }
+      else console.warn('Conta automática não gravada',res.error);
+    }
+    if(made){ toast(made+' conta(s) fixa(s) em aberto no extrato ⏳'); await loadAll(); }
+  }finally{ autoBillsRunning=false; }
 }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&user&&household) loadAll().catch(console.warn); });
+window.addEventListener('online',()=>{ if(user&&household) loadAll().catch(console.warn); });
+
 /* ===== Onboarding (primeira abertura) ===== */
 const OB_KEY='mbc_onboarded';
 const OB_SLIDES=[
