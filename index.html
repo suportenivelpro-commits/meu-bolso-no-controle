@@ -196,7 +196,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
 .cal-dot{display:block;width:100%;min-width:0;max-width:100%;border-radius:6px;padding:1px 4px;font-size:.6rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
 @media(max-width:420px){.cal-grid{gap:4px}.cal-day{min-height:47px;border-radius:10px;padding:4px 2px;font-size:.72rem}.cal-dot{font-size:.55rem;padding:1px 3px}.cal-head{font-size:.56rem}}
 .dot-out{background:var(--red-soft);color:var(--red)} .dot-in{background:var(--mint-soft);color:var(--mint2)} .dot-bill{background:var(--amber-soft);color:var(--amber)}
-.subtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none} .subtabs::-webkit-scrollbar{display:none}
+.subtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y} .subtabs::-webkit-scrollbar{display:none}
 .subtabs button{flex:0 0 auto;border-radius:999px;padding:0 14px;min-height:38px;font-weight:800;font-size:.84rem;background:var(--surface2);color:var(--muted)}
 .subtabs button.active{background:var(--deep);color:#fff}
 .receipt-thumb{width:44px;height:44px;object-fit:cover;border-radius:10px;border:1.5px solid var(--line)}
@@ -265,7 +265,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" style="width:100%;min-height:54px;font-size:1.02rem" type="submit" id="authBtn">Entrar →</button>
     <p id="authMsg" class="small" style="min-height:22px;margin:12px 0 0;text-align:center"></p>
   </form>
-  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.8</p>
+  <p class="small muted" style="text-align:center;margin:16px 0 0">Meu Bolso no Controle · versão 3.9</p>
 </div>
 
 <!-- ONBOARDING -->
@@ -287,7 +287,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     </div>
     <p id="houseMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.8</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.9</p>
   </div>
 </div>
 
@@ -305,7 +305,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
     <button class="btn btn-mint" id="pendingCheckBtn" style="width:100%;min-height:52px" onclick="checkApproval()">Já fui aprovado — verificar</button>
     <p id="pendingMsg" class="small" style="text-align:center;min-height:22px;margin-top:10px"></p>
     <p style="text-align:center"><button class="btn-ghost btn-sm" onclick="show('houseView')">Voltar</button> <button class="btn-ghost btn-sm" onclick="logout()">Sair</button></p>
-    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.8</p>
+    <p class="small muted" style="text-align:center;margin-top:2px">versão 3.9</p>
   </div>
 </div>
 
@@ -637,7 +637,7 @@ label{font-size:.78rem;font-weight:800;color:var(--muted);display:block;margin-b
       </div>
 
       <button class="btn-ghost mt" style="width:100%;min-height:50px" onclick="logout()">Sair da conta</button>
-      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.8</p>
+      <p class="small muted" style="text-align:center;margin-top:14px">Meu Bolso no Controle · versão 3.9</p>
     </section>
   </main>
 
@@ -2034,7 +2034,7 @@ $('profileForm').addEventListener('submit', saveProfileName);
 $('pwForm').addEventListener('submit', changePassword);
 let currentTab='dash';
 function showTab(tab){ currentTab=tab; document.querySelectorAll('#mainNav button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab)); TAB_ORDER.forEach(t=>{ const s=$('tab-'+t); s.classList.toggle('hidden', t!==tab); if(t===tab){ s.classList.remove('view'); void s.offsetWidth; s.classList.add('view'); } }); window.scrollTo({top:0,behavior:'smooth'}); /* Abrir a aba Casal SEMPRE busca os membros de novo no Supabase — nada de lista velha da primeira carga da sessão (era assim que a parceira aprovada “sumia” mesmo estando na casa). */ if(tab==='couple') refreshMembers(false); if(tab==='profile') registerFcmToken(); }
-(function(){ let sx=0, sy=0, startInHScroll=false; const el=document.getElementById('swipeArea'); if(!el) return; function inHScroll(t){ try{ return !!(t && t.closest && t.closest('.insights-scroll')); }catch(e){ return false; } } /* O carrossel "Pra você" (.insights-scroll) rola na horizontal por conta própria: um arrastar que começa dentro dele NUNCA troca de aba, nem quando o carrossel já está no fim. Por isso o gesto de aba ignora qualquer toque originado dentro do carrossel — checado no alvo do toque e reforçado com stopPropagation no próprio carrossel. */ const hs=document.getElementById('insights'); if(hs){ hs.addEventListener('touchstart',e=>{ e.stopPropagation(); },{passive:true}); hs.addEventListener('touchmove',e=>{ e.stopPropagation(); },{passive:true}); hs.addEventListener('touchend',e=>{ e.stopPropagation(); },{passive:true}); hs.addEventListener('touchcancel',e=>{ e.stopPropagation(); },{passive:true}); } el.addEventListener('touchstart',e=>{ if(!e.touches||!e.touches[0]) return; sx=e.touches[0].clientX; sy=e.touches[0].clientY; startInHScroll=inHScroll(e.target); },{passive:true}); el.addEventListener('touchcancel',()=>{ startInHScroll=false; },{passive:true}); el.addEventListener('touchend',e=>{ if(startInHScroll||inHScroll(e.target)){ startInHScroll=false; return; } startInHScroll=false; if(!e.changedTouches||!e.changedTouches[0]) return; const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6) return; const i=TAB_ORDER.indexOf(currentTab); if(dx<0 && i<TAB_ORDER.length-1) showTab(TAB_ORDER[i+1]); if(dx>0 && i>0) showTab(TAB_ORDER[i-1]); },{passive:true}); })();
+(function(){ let sx=0, sy=0, startInHScroll=false; const el=document.getElementById('swipeArea'); if(!el) return; function inHScroll(t){ try{ return !!(t && t.closest && t.closest('.insights-scroll, .subtabs')); }catch(e){ return false; } } /* O carrossel "Pra você" (.insights-scroll) e as abas da Casa (.subtabs) rolam na horizontal por conta própria: um arrastar que começa dentro deles NUNCA troca de aba, nem quando já estão no fim. Por isso o gesto de aba ignora qualquer toque originado dentro deles — checado no alvo do toque e reforçado com stopPropagation nos próprios elementos. (v3.9: .subtabs tinha o mesmo defeito do carrossel corrigido na v1.10.) */ ['insights','casaSubtabs'].forEach(function(id){ const hs=document.getElementById(id); if(hs){ hs.addEventListener('touchstart',e=>{ e.stopPropagation(); },{passive:true}); hs.addEventListener('touchmove',e=>{ e.stopPropagation(); },{passive:true}); hs.addEventListener('touchend',e=>{ e.stopPropagation(); },{passive:true}); hs.addEventListener('touchcancel',e=>{ e.stopPropagation(); },{passive:true}); } }); el.addEventListener('touchstart',e=>{ if(!e.touches||!e.touches[0]) return; sx=e.touches[0].clientX; sy=e.touches[0].clientY; startInHScroll=inHScroll(e.target); },{passive:true}); el.addEventListener('touchcancel',()=>{ startInHScroll=false; },{passive:true}); el.addEventListener('touchend',e=>{ if(startInHScroll||inHScroll(e.target)){ startInHScroll=false; return; } startInHScroll=false; if(!e.changedTouches||!e.changedTouches[0]) return; const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6) return; const i=TAB_ORDER.indexOf(currentTab); if(dx<0 && i<TAB_ORDER.length-1) showTab(TAB_ORDER[i+1]); if(dx>0 && i>0) showTab(TAB_ORDER[i-1]); },{passive:true}); })();
 function inviteMessage(){ return 'Oi! Entra na nossa casa no Meu Bolso no Controle. Meu código é: '+(household?.invite_code||'')+' — cola o código no app que eu aprovo seu pedido de entrada.'; }
 async function copyTextFallback(text){
   try{ if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(text); return true; } }catch(e){}
